@@ -128,6 +128,42 @@ static int32_t read_int(pfile_t *f) {
     return (int32_t)(neg ? 0u - v : v);
 }
 
+#ifdef PAS_REAL64
+// Reads a decimal number of int64_t (`uns` 0) or of uint64_t (`uns` 1; a sign `-` is not accepted).
+static int64_t read_long(pfile_t *f, int uns) {
+    pas_text_skip_blanks(f);
+    int c = pas_file_peek(f);
+    if (c < 0) {
+        pas_trap(TRAP_ENDFILE);
+        return 0;
+    }
+    int neg = 0;
+    if (c == '+' || (c == '-' && !uns)) {
+        neg = c == '-';
+        f->tpos++;
+        c = pas_file_peek(f);
+    }
+    if (c < '0' || c > '9') {
+        pas_trap(TRAP_BADINT);
+        return 0;
+    }
+    // The magnitude of an int64_t may reach 2^63 for a negative number and no further.
+    uint64_t limit = uns ? UINT64_MAX : neg ? (uint64_t)1 << 63 : (uint64_t)INT64_MAX;
+    uint64_t v = 0;
+    while (c >= '0' && c <= '9') {
+        uint64_t digit = (uint64_t)(c - '0');
+        if (v > (limit - digit) / 10) {
+            pas_trap(TRAP_READRANGE);
+            return 0;
+        }
+        v = v * 10 + digit;
+        f->tpos++;
+        c = pas_file_peek(f);
+    }
+    return (int64_t)(neg ? (uint64_t)0 - v : v);
+}
+#endif
+
 static void text_call(vm_thread_t **thread, uint8_t fn, uint32_t arg) {
     switch (fn) {
         case FFI_EOLN: {
@@ -175,6 +211,29 @@ static void text_call(vm_thread_t **thread, uint8_t fn, uint32_t arg) {
             pas_text_put_padded(f, tmp, (size_t)n, w == INT32_MIN ? 11 : w);
             return;
         }
+#ifdef PAS_REAL64
+        case FFI_WR_LONG: {
+            int32_t w = pas_pop_int(thread);
+            int64_t v = pas_pop_i64(thread);
+            pfile_t *f = pas_file_of(pas_pop_int(thread));
+            if (!f || !pas_file_need_mode(f, MODE_WRITE) || !pas_text_need_width(w))
+                return;
+            char tmp[32];
+            int n = arg ? snprintf(tmp, sizeof tmp, "%llu", (unsigned long long)v)
+                        : snprintf(tmp, sizeof tmp, "%lld", (long long)v);
+            pas_text_put_padded(f, tmp, (size_t)n, w == INT32_MIN ? 20 : w);
+            return;
+        }
+        case FFI_RD_LONG: {
+            pfile_t *f = pas_file_of(pas_pop_int(thread));
+            if (!f || !pas_file_need_mode(f, MODE_READ)) {
+                pas_push_i64(thread, 0);
+                return;
+            }
+            pas_push_i64(thread, read_long(f, (int)arg & 1));
+            return;
+        }
+#endif
         case FFI_WR_CHAR: {
             int32_t w = pas_pop_int(thread);
             int32_t v = pas_pop_int(thread);

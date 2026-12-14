@@ -14,6 +14,12 @@ static void real_call(vm_thread_t **thread, uint8_t fn, uint32_t arg) {
             PAS_RET_REAL(thread, (pas_real_t)pas_pop_int(thread));
         case FFI_UTOREAL:
             PAS_RET_REAL(thread, (pas_real_t)(uint32_t)pas_pop_int(thread));
+#ifdef PAS_REAL64
+        case FFI_LTOREAL: {
+            int64_t v = pas_pop_i64(thread);
+            PAS_RET_REAL(thread, arg ? (pas_real_t)(uint64_t)v : (pas_real_t)v);
+        }
+#endif
         case FFI_RADD:
         case FFI_RSUB:
         case FFI_RMUL: {

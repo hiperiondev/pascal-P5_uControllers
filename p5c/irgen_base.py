@@ -141,7 +141,8 @@ class GenBase:
         The result is computed with the rules of the checked run-time services: an operation whose result leaves
         the Pascal range (`-maxint..maxint`) or divides by zero is not folded, so the run time reports it."""
         if isinstance(e, N.Const):
-            if isinstance(e.value, int) and not isinstance(e.value, bool) and not is_real(e.ty):
+            if (isinstance(e.value, int) and not isinstance(e.value, bool) and not is_real(e.ty)
+                    and not T.is_wide(e.ty)):
                 return int(e.value)
             return None
         if isinstance(e, N.Unary) and e.op == "neg" and not is_real(e.ty):

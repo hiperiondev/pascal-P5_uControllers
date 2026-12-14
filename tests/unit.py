@@ -820,14 +820,15 @@ class GroupTests(unittest.TestCase):
     def test_every_predefined_routine_of_iso_7185_has_its_service_in_the_expected_group(self):
         expected = {
             "math": ("SIN", "COS", "ARCTAN", "EXP", "LN", "SQRT"),
-            "real": ("TRUNC", "ROUND", "RDIV", "RCONST", "ABSR", "SQRR", "TOREAL", "UTOREAL"),
-            "arith": ("ABSI", "SQRI", "ODD", "UADD", "USUB", "UMUL", "UDIV", "UMOD", "USQR", "UCMP"),
+            "real": ("TRUNC", "ROUND", "RDIV", "RCONST", "ABSR", "SQRR", "TOREAL", "UTOREAL", "LTOREAL"),
+            "arith": ("ABSI", "SQRI", "ODD", "UADD", "USUB", "UMUL", "UDIV", "UMOD", "USQR", "UCMP", "LCONST", "LADD", "LSUB",
+                     "LMUL", "LDIV", "LMOD", "LNEG", "LABS", "LSQR", "LCMP", "LODD", "LCONV"),
             "ordinal": ("CHR", "SUCC", "PRED"),
             "heap": ("NEW", "NEWT", "DISPOSE", "DISPT"),
             "pack": ("PACK", "UNPACK"),
             "file": ("RESET", "REWRITE", "GET", "PUT", "EOF", "FBGET", "FBSET"),
             "text": ("EOLN", "PAGE", "WR_INT", "WR_CHAR", "WR_BOOL", "WR_STR", "WR_ARR", "WR_NL", "RD_INT", "RD_CHAR",
-                     "RD_LN", "WR_UINT", "RD_UINT"),
+                     "RD_LN", "WR_UINT", "RD_UINT", "WR_LONG", "RD_LONG"),
             "realio": ("WR_REAL", "RD_REAL"),
         }
         for group, names in expected.items():
@@ -981,6 +982,68 @@ class Uint32AndConstantExpressionTests(unittest.TestCase):
     def test_a_subrange_beyond_maxint_is_only_the_whole_uint32(self):
         self.assertEqual(self.codes("program p; type b = 0..4294967295; var x: b; begin end."), [])
         self.assertEqual(self.codes("program p; type b = 0..4294967294; var x: b; begin end."), [203])
+
+
+class FixedWidthIntegerTests(unittest.TestCase):
+    """The predeclared types int8_t ... uint64_t of <stdint.h>."""
+
+    def parse(self, source, real_bits=32):
+        diags = Diagnostics()
+        diags.add_source("s.pas", source)
+        program = Parser(source, "s.pas", diags, real_bits).parse_program()
+        return program, diags
+
+    def codes(self, source, real_bits=32):
+        return [item.code for item in self.parse(source, real_bits)[1].items]
+
+    def services(self, source, level=0):
+        program, diags = self.parse(source, 64)
+        self.assertFalse(diags.has_errors, diags.render())
+        module = Module("s.pas", 64)
+        IRGenerator(program, module).generate()
+        optimize(module, level)
+        return [i.a for f in module.functions for i in f.code if i.op == "ffi"]
+
+    def test_the_narrow_types_exist_in_both_modes(self):
+        source = ("program p; var a: int8_t; b: int16_t; c: int32_t; d: uint8_t; e: uint16_t; f: uint32_t; "
+                  "begin a := -128; b := 32767; c := maxint; d := 255; e := 65535; f := 4294967295 end.")
+        self.assertEqual(self.codes(source, 32), [])
+        self.assertEqual(self.codes(source, 64), [])
+
+    def test_a_value_outside_the_range_of_a_narrow_type_is_left_to_the_run_time(self):
+        names = self.services("program p; var a: int8_t; d: uint8_t; i: integer; begin i := 200; a := i; d := i - 201 end.")
+        self.assertGreaterEqual(names.count("CHK"), 2)
+
+    def test_the_64_bit_types_exist_only_in_64_bit_mode(self):
+        source = "program p; var a: int64_t; u: uint64_t; begin a := 1; u := 2 end."
+        self.assertEqual(self.codes(source, 32), [104, 104])
+        self.assertEqual(self.codes(source, 64), [])
+
+    def test_a_literal_above_uint32_needs_the_64_bit_mode(self):
+        source = "program p; var a: int64_t; begin a := 9000000000 end."
+        self.assertIn(203, self.codes(source, 32))
+        self.assertEqual(self.codes(source, 64), [])
+        self.assertEqual(self.codes("program p; var u: uint64_t; begin u := 18446744073709551615 end.", 64), [])
+        self.assertEqual(self.codes("program p; var u: uint64_t; begin u := 18446744073709551616 end.", 64), [203])
+
+    def test_the_64_bit_types_cannot_index_an_array_or_control_a_for_or_a_case(self):
+        self.assertEqual(self.codes("program p; var a: array [int64_t] of integer; begin end.", 64), [149])
+        self.assertEqual(self.codes("program p; var s: set of uint64_t; begin end.", 64), [169])
+        self.assertEqual(self.codes("program p; var i: int64_t; begin for i := 1 to 2 do end.", 64), [143])
+        self.assertEqual(self.codes("program p; var i: int64_t; begin case i of 1: end end.", 64), [144])
+        self.assertEqual(self.codes("program p; type r = 0..5; var a: int64_t; begin end.", 64), [])
+
+    def test_the_64_bit_operations_use_the_64_bit_services(self):
+        source = ("program p; var a, b: int64_t; u: uint64_t; r: real; begin a := a + b * 2; a := a div b; "
+                  "a := a mod 5; a := -a; a := abs(a); a := sqr(a); u := u + 1; if a < b then r := a; "
+                  "if u >= 3 then r := u; if odd(a) then a := succ(a) end.")
+        names = self.services(source)
+        for name in ("LCONST", "LADD", "LMUL", "LDIV", "LMOD", "LNEG", "LABS", "LSQR", "LCMP", "LODD", "LTOREAL"):
+            self.assertIn(name, names)
+
+    def test_mixed_operands_convert_with_a_checked_conversion(self):
+        names = self.services("program p; var a: int64_t; i: integer; begin a := i; i := a end.")
+        self.assertEqual(names.count("LCONV"), 2)
 
 
 @unittest.skipUnless(os.path.exists(RUNVM), "the runner is not built")

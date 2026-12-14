@@ -83,7 +83,9 @@ El proyecto gira en torno a una idea: **una cadena de herramientas Pascal para c
 - **Extensiones más allá de ISO 7185** (todas opcionales; ninguna rompe un programa estándar):
   - `case` con cláusula por defecto (`otherwise` o `default`).
   - Rutinas `external`: llaman a funciones del host escritas en C como procedimientos y funciones normales de Pascal.
-  - El tipo predeclarado `uint32` (0 a 4294967295), el tipo de todos los valores de 32 bits sin signo de la HAL.
+  - El tipo predeclarado `uint32` (0 a 4294967295), el tipo de todos los valores de 32 bits sin signo de la HAL, y los tipos
+    enteros de ancho fijo de `<stdint.h>`: `int8_t`, `int16_t`, `int32_t`, `int64_t`, `uint8_t`, `uint16_t`, `uint32_t`,
+    `uint64_t` (los de 64 bits solo con `--real64`).
   - Expresiones constantes en declaraciones `const`, subrangos (`0..n - 1`), etiquetas de `case` y etiquetas de variante.
   - Operaciones de bits sobre palabras de 32 bits mediante la HAL (`hal_bit_and`, `hal_bit_shl`, `hal_bit_rol`,
     `hal_bit_count`, …).
@@ -327,6 +329,40 @@ bits, `hal_crc32_update`, los contadores de las interrupciones, ...). Un literal
   de `uint32` termina en `maxint` o menos, salvo `0..4294967295`, que es el propio `uint32`.
 - La variable de control y los límites de un bucle `for` sobre un `uint32` deben quedar entre 0 y `maxint`.
 
+**Los tipos enteros de ancho fijo.** Los nombres de `<stdint.h>` son identificadores predeclarados:
+
+| Tipo | Rango | Qué es |
+|------|-------|--------|
+| `int8_t`, `int16_t` | -128..127, -32768..32767 | subrangos de `integer` |
+| `uint8_t`, `uint16_t` | 0..255, 0..65535 | subrangos de `integer` |
+| `int32_t` | `-maxint..maxint` | otro nombre de `integer` (`-2147483648` no es un entero de Pascal; véase abajo) |
+| `uint32_t` | 0..4294967295 | otro nombre de `uint32` (los dos nombres siguen siendo válidos) |
+| `int64_t` | -9223372036854775808..9223372036854775807 | un tipo escalar, solo con `--real64` |
+| `uint64_t` | 0..18446744073709551615 | un tipo escalar, solo con `--real64` |
+
+- Los tipos de 64 bits son opcionales como los reales de 64 bits: en el modo de 32 bits (el predeterminado) sus nombres no
+  están declarados (error P5-104, con una pista para usar `--real64` y `runvm64`), el runner no enlaza ningún servicio para
+  ellos y un literal entero mayor que 4294967295 es el error 203. Con `--real64` se acepta un literal entero hasta
+  18446744073709551615; su tipo es el primero de `integer`, `uint32`, `int64_t`, `uint64_t` que lo contiene.
+- La aritmética sigue las conversiones aritméticas habituales de C, con las comprobaciones de Pascal en lugar del
+  desbordamiento cíclico. Los operandos de dos tipos enteros se convierten a un tipo común: gana el más ancho; con el mismo
+  ancho gana el sin signo (`integer + uint32` es `uint32`, `int64_t + uint32` es `int64_t`, `int64_t + uint64_t` es
+  `uint64_t`). Los tipos estrechos calculan como `integer`. Toda conversión se comprueba: un valor que el tipo de destino
+  no puede contener es el error en ejecución «Value out of range», una constante se comprueba al compilar (error 203) y
+  los `+ - * div mod` que desbordan son «Arithmetic overflow». Asignar a una variable `int8_t`, `int16_t`, `uint8_t` o
+  `uint16_t` se comprueba en rango como la asignación a cualquier subrango.
+- `div` trunca hacia cero y `mod` nunca es negativo (el divisor debe ser positivo), como en ISO 7185. `abs`, `sqr`, `succ`,
+  `pred`, `odd`, las comparaciones, `read` y `write` (con ancho de campo) funcionan sobre todos los tipos; `trunc` y
+  `round` devuelven un `integer`, y un entero de 64 bits mezclado con un `real` se convierte en `real`.
+- El menos unario es un error para los tipos sin signo. `-3000000000` y `-9223372036854775808` son constantes del tipo con
+  signo que las contiene (la segunda solo con `--real64`).
+- `int64_t` y `uint64_t` no pueden ser la base de un subrango (error 399), el tipo de índice de un array (error 149), el
+  tipo base de un conjunto (error 169), la variable de control de un `for` (error 143), el selector de un `case` (error
+  144) ni un parámetro o resultado de una rutina `external` (error 399). Sí pueden ser campos, elementos de array,
+  componentes de fichero, parámetros por valor y `var` y resultados de función. Un parámetro `var` exige el tipo exacto.
+- `int32_t` es `integer`, así que su rango es `-maxint..maxint`: el valor -2147483648 del `int32_t` de C no existe en
+  Pascal, y la aritmética de `int32_t` que llegue a él es un desbordamiento.
+
 **Operaciones de bits.** ISO 7185 no tiene `and`/`or`/`shl` sobre enteros, así que el módulo de la HAL `hal_sys` ofrece
 `hal_bit_and`, `hal_bit_or`, `hal_bit_xor`, `hal_bit_not`, `hal_bit_shl`, `hal_bit_shr`, `hal_bit_sar`, `hal_bit_rol`,
 `hal_bit_ror`, `hal_bit_test`, `hal_bit_set`, `hal_bit_clear`, `hal_bit_toggle`, `hal_bit_extract`, `hal_bit_insert` y
@@ -357,6 +393,8 @@ selecciona explícitamente.
 | `maxint + 1` | «Arithmetic overflow» en ejecución |
 | Leer una variable `for` después del bucle | «Undefined location access» |
 | `integer` y `uint32` en una expresión | El operando `integer` se convierte; un valor negativo es el error en ejecución «Value out of range» |
+| `int64_t` o `uint64_t` sin `--real64` | Error P5-104, con una pista para usar `--real64` |
+| Asignar un valor fuera de `int8_t`, `int16_t`, `uint8_t` o `uint16_t` | «Value out of range» en ejecución, como con cualquier subrango |
 | Una variable `integer` como argumento `var` de un parámetro `uint32` | Error P5-199; un argumento `var` exige el tipo exacto |
 
 ---
@@ -421,7 +459,9 @@ build/runtime/runvm64 build/programa.bin build/programa.map
 - Los ficheros tipados guardan un byte de etiqueta más 4 bytes por celda (8 con `--real64`), así que un fichero tipado de
   un ancho no puede leerlo un programa del otro.
 - La aritmética entera es de 32 bits en ambos modos, con detección de desbordamiento. Lo mismo vale para `uint32`, cuyo
-  valor es el patrón de 32 bits de una celda leído sin signo.
+  valor es el patrón de 32 bits de una celda leído sin signo. Los tipos enteros de 64 bits `int64_t` y `uint64_t` solo existen
+  con `--real64`: un valor viaja como una ranura de 64 bits igual que un real de 64 bits, y las celdas y los ficheros tipados
+  ya tienen 8 bytes de ancho en ese modo.
 
 ---
 
@@ -436,13 +476,13 @@ conjunto en la cabecera de la imagen y `runvm` enlaza únicamente esos grupos.
 | Grupo | Rutinas y operaciones |
 |-------|-----------------------|
 | `math` | `sqrt`, `sin`, `cos`, `exp`, `ln`, `arctan` |
-| `real` | el tipo `real`: `trunc`, `round`, `/`, constantes reales, `+ - *` y comparaciones de reales, `abs` y `sqr` de un real, un `uint32` convertido a real |
-| `arith` | `abs` y `sqr` de un entero, `odd`, aritmética y comparación de `uint32` |
+| `real` | el tipo `real`: `trunc`, `round`, `/`, constantes reales, `+ - *` y comparaciones de reales, `abs` y `sqr` de un real, un `uint32` o un entero de 64 bits convertido a real |
+| `arith` | `abs` y `sqr` de un entero, `odd`, aritmética y comparación de `uint32`, los tipos enteros de 64 bits |
 | `ordinal` | `chr`, `succ`, `pred` (con comprobación de rango) |
 | `heap` | `new`, `dispose` (con reutilización de bloques liberados y comprobación de etiquetas de variante) |
 | `pack` | `pack`, `unpack` |
 | `file` | `reset`, `rewrite`, `get`, `put`, `eof`, la variable de buffer `f^`, ficheros tipados, ficheros estándar |
-| `text` | `read`, `readln`, `write`, `writeln` (enteros, `uint32`, caracteres, booleanos, cadenas), `page`, `eoln` |
+| `text` | `read`, `readln`, `write`, `writeln` (enteros, `uint32`, enteros de 64 bits, caracteres, booleanos, cadenas), `page`, `eoln` |
 | `realio` | el formato de reales de `write` (`x:w:f`) y `read` de un real |
 
 `text` usa `file`, y `realio` usa `text`. El **núcleo** (variables, marcos, comprobaciones de rango, `+ - * div mod` de
@@ -554,7 +594,8 @@ procedure nombre(parámetros);       external 'módulo' ['símbolo'];
 | Parámetro | Se pasa como | La función C lo lee con |
 |-----------|--------------|--------------------------|
 | `integer`, subrango, `char`, `boolean`, enumerado | un entero en la pila | `pas_pop_int()` |
-| `uint32` | el patrón de bits de la palabra en la pila | `(uint32_t)pas_pop_int()` |
+| `uint32`, `uint32_t` | el patrón de bits de la palabra en la pila | `(uint32_t)pas_pop_int()` |
+| `int8_t`, `int16_t`, `int32_t`, `uint8_t`, `uint16_t` | un entero en la pila | `pas_pop_int()` |
 | `real` | un real (`pas_real_t`) | `pas_pop_real()` |
 | cualquier parámetro `var` | la dirección de la variable | `pas_pop_int()`, luego `pas_ext_get_*()` / `pas_ext_put_*()` |
 | puntero | la dirección | `pas_pop_int()` |
@@ -746,7 +787,7 @@ El procedimiento paso a paso está en [`_run_test/README.md`](_run_test/README.m
 |---------|---------------|
 | `python3 tests/standard.py [--real64] [--opt N] [--jobs N] [-v]` | La **suite estándar ISO 7185**: **pasan 428 de 428** (80 programas válidos producen la salida esperada; 348 programas inválidos se rechazan con exactamente los errores esperados) en todos los niveles de optimización, con reales de 32 bits y con `--real64` |
 | `python3 tests/unit.py` | Pruebas unitarias de cada fase, del cargador de `runvm`, de la salida en ensamblador (reensamblada y comparada byte a byte) y de las reglas de arquitectura (el front end no importa el back end, …) |
-| `python3 tests/extra.py` | Programas de regresión fuera de la suite estándar: ficheros de registros y conjuntos, reales en cada ancho, límites de `int32`, `uint32` y expresiones constantes, variantes superpuestas, recursión profunda, `goto` fuera de un `with`, el optimizador, rutinas `external`, … |
+| `python3 tests/extra.py` | Programas de regresión fuera de la suite estándar: ficheros de registros y conjuntos, reales en cada ancho, límites de `int32`, `uint32`, los tipos de `<stdint.h>` y expresiones constantes, variantes superpuestas, recursión profunda, `goto` fuera de un `with`, el optimizador, rutinas `external`, … |
 | `python3 tests/bench.py` | Benchmarks con salida esperada, pasos de VM y tiempo |
 | `python3 tests/stackcheck.py` | Construye la VM con **exactamente** los tamaños que informa `p5c`, ejecuta el programa y comprueba que con una unidad menos se desborda |
 | `python3 tests/groups.py` | Construye un runner con exactamente los grupos de cada programa y comprueba que un runner sin un grupo rechaza los programas que lo necesitan |
@@ -811,7 +852,8 @@ referencia `pcom.pas` se compila con `p5c` y, ejecutado en la VM, compila varios
   expresión hasta que termina el programa.
 - Las partes variantes anidadas se disponen una tras otra en lugar de superponerse.
 - `uint32` no tiene menos unario, no puede indexar un array ni ser el tipo base de un conjunto, y un bucle `for` sobre él
-  necesita límites entre 0 y `maxint`. Un valor de 64 bits de la HAL (`hal_time_us`) son dos palabras `uint32`.
+  necesita límites entre 0 y `maxint`; lo mismo vale para `int64_t` y `uint64_t`, que además no pueden ser base de un subrango,
+  selector de `case` ni parámetro de una rutina `external`. Un valor de 64 bits de la HAL (`hal_time_us`) son dos palabras `uint32`.
 - El intérprete de referencia `pint.pas` no se ejecuta en esta VM: guarda los valores como bytes mediante registros con
   variantes, mientras que una celda de este modelo de memoria contiene un valor completo.
 - Los datos de Pascal viven en la memoria del runtime (una celda ocupa 5 bytes), porque la VM solo tiene 128 globales y no

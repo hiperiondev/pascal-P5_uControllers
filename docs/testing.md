@@ -41,7 +41,7 @@ procedural-parameter recursion, arguments of external routines that wait on the 
 reference run) that the compiler reports, checks that the output is the reference output, and checks that a
 runner with a smaller stack, call depth or memory stops with `Stack overflow`. The runner is also built with the `PAS_MAX_FILES` that the compiler reports (`tests/stack/files.pas` declares files), and a table with one entry less must end with `Heap exhausted`. It runs `gcc` several times.
 
-`python3 tests/extra.py [--real64]` runs `tests/extra/*.pas` (among them `frame_reuse`: many loops, cases and typed files in one routine, which share the temporary cells of the frame, and `case_default`: the `otherwise`/`default` clause of `case`; `uint32`, with the traps of its overflow, subtraction below zero, conversion and division by zero in `uint32_trap_*`, and `const_expr`: constant expressions in `const`, subranges, `case` labels and variants) and compares their output with the `.out` files (with
+`python3 tests/extra.py [--real64]` runs `tests/extra/*.pas` (among them `frame_reuse`: many loops, cases and typed files in one routine, which share the temporary cells of the frame, and `case_default`: the `otherwise`/`default` clause of `case`; `stdint*` (the types of `<stdint.h>`; the cases named `*_i64*` use the 64-bit types and run only with `--real64`), `uint32`, with the traps of its overflow, subtraction below zero, conversion and division by zero in `uint32_trap_*`, and `const_expr`: constant expressions in `const`, subranges, `case` labels and variants) and compares their output with the `.out` files (with
 `--real64`, a case whose output depends on the width of the reals is compared with its `.out64` file instead):
 files of records and sets, reals, the precision of a real in each width (`real_width`), the limits of the 32-bit integers
 (`int32_limits`), overlaid variants, deep recursion, `goto` out of a `with`,
@@ -107,7 +107,8 @@ P5_RUNVM=$PWD/runvm_asan ASAN_OPTIONS=detect_leaks=0 python3 tests/standard.py
   this memory model holds a whole value, not eight bytes,
 - nested variant parts are laid out one after the other instead of overlaying each other,
 - `uint32` has no unary minus, cannot index an array or be the base type of a set, and a `for` loop over it needs bounds
-  between 0 and `maxint`; a 64-bit HAL value (`hal_time_us`) is two `uint32` words,
+  between 0 and `maxint` (`int64_t` and `uint64_t`, available with `--real64`, share these limits and are not allowed as
+  `case` selectors, subrange bases or parameters of `external` routines); a 64-bit HAL value (`hal_time_us`) is two `uint32` words,
 - the VM has 128 globals and no overflow checks, so the compiler keeps all Pascal data in the
   runtime memory and uses the VM only for control flow.
 

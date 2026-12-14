@@ -130,10 +130,14 @@ FFI_EFFECT: Dict[str, Tuple[int, int]] = {
     # uint32
     "UADD": (2, 1), "USUB": (2, 1), "UMUL": (2, 1), "UDIV": (2, 1), "UMOD": (2, 1), "USQR": (1, 1), "UCMP": (2, 1),
     "UTOREAL": (1, 1), "WR_UINT": (3, 0), "RD_UINT": (1, 1),
+    # int64_t and uint64_t (64-bit mode)
+    "LCONST": (0, 1), "LADD": (2, 1), "LSUB": (2, 1), "LMUL": (2, 1), "LDIV": (2, 1), "LMOD": (2, 1), "LNEG": (1, 1),
+    "LABS": (1, 1), "LSQR": (1, 1), "LCMP": (2, 1), "LODD": (1, 1), "LCONV": (1, 1), "LTOREAL": (1, 1),
+    "WR_LONG": (3, 0), "RD_LONG": (1, 1),
 }
 
 # services whose result is a VM BOOL (usable directly by `jz`)
-FFI_BOOL_RESULT = {"I2B", "RELR", "UCMP", "STRCMP", "FORNEXT", "SETIN", "INSETC", "SETEQ", "SETNE", "SETLE", "SETGE", "EOF", "EOLN",
+FFI_BOOL_RESULT = {"I2B", "RELR", "UCMP", "LCMP", "STRCMP", "FORNEXT", "SETIN", "INSETC", "SETEQ", "SETNE", "SETLE", "SETGE", "EOF", "EOLN",
                    "ICMP", "BNOT"}
 # VM instructions that produce a BOOL
 VM_BOOL_RESULT = {"LT", "LTE", "GT", "GTE", "EQU", "NOT"}

@@ -3,7 +3,7 @@ from typing import List, Optional, Set
 
 from . import nodes as N
 from . import ptypes as T
-from .parse_expr import ExprParser, is_bool, is_char, is_int, is_integral, is_numeric, is_real, is_uint, simple_scalar
+from .parse_expr import ExprParser, is_bool, is_char, is_integral, is_numeric, is_real, simple_scalar
 from .symtab import Ident
 
 
@@ -44,10 +44,8 @@ class StdParser(ExprParser):
             return self.bad(line)
         rt: Optional[T.Type] = None
         if key in ("abs", "sqr"):
-            if is_int(t):
-                rt = T.INTPTR
-            elif is_uint(t):
-                rt = T.UINTPTR
+            if is_integral(t):
+                rt = T.host_type(t)
             elif is_real(t):
                 rt = T.REALPTR
         elif key in ("trunc", "round"):
@@ -83,8 +81,8 @@ class StdParser(ExprParser):
     def std_func_hint(key: str) -> str:
         return {"abs": "abs takes an integer or a real", "sqr": "sqr takes an integer or a real",
                 "trunc": "trunc takes a real", "round": "round takes a real",
-                "ord": "ord takes an ordinal value (integer, uint32, char, boolean or enumeration)",
-                "chr": "chr takes an integer", "odd": "odd takes an integer or a uint32",
+                "ord": "ord takes an ordinal value (an integer type, char, boolean or enumeration)",
+                "chr": "chr takes an integer", "odd": "odd takes an integer value (any of the integer types)",
                 "succ": "succ takes an ordinal value", "pred": "pred takes an ordinal value"}.get(
                     key, "this function takes an integer or a real")
 
@@ -162,7 +160,7 @@ class StdParser(ExprParser):
                             self.error(129, f"cannot read a {T.type_name(ftype.filtype)} component "
                                        f"into a {T.type_name(e.ty)} variable")
                     elif not (is_integral(e.ty) or is_real(e.ty) or is_char(e.ty)):
-                        self.error(116, f"read can only read integers, uint32, reals and chars, "
+                        self.error(116, f"read can only read integers (int8_t ... uint64_t), reals and chars, "
                                    f"not {T.type_name(e.ty)}")
                     else:
                         self.check_assignable_target(e)
@@ -211,24 +209,31 @@ class StdParser(ExprParser):
                 t = e.ty
                 if t is not None:
                     if not textfile:
-                        if not T.comptypes(ftype.filtype, t):
+                        if is_integral(ftype.filtype) and is_integral(t):
+                            # an integer of another width or signedness is converted, with a run-time check
+                            wa.expr = self.coerce(ftype.filtype, e)
+                        elif not T.comptypes(ftype.filtype, t):
                             self.error(129, f"cannot write a {T.type_name(t)} value to a file of "
                                        f"{T.type_name(ftype.filtype)}")
                     elif not (is_integral(t) or is_real(t) or is_char(t) or is_bool(t) or T.string_type(t)
                               or (t.form == T.ARRAYS and t.conststr)):
                         self.error(116, f"write cannot print a value of type {T.type_name(t)}",
-                                   hint="write prints integers, uint32 values, reals, chars, booleans and strings "
+                                   hint="write prints integers (int8_t ... uint64_t), reals, chars, booleans and strings "
                                    "(packed array [1..n] of char)")
                 if self.sy == "colon":
                     self.insymbol()
                     wa.width = self.expression(fsys | {"comma", "colon", "rparent"})
-                    if wa.width.ty is not None and not is_int(wa.width.ty):
+                    if wa.width.ty is not None and not is_integral(wa.width.ty):
                         self.error(116, "the field width must be an integer")
+                    elif wa.width.ty is not None:
+                        wa.width = self.coerce(T.INTPTR, wa.width)
                     if self.sy == "colon":
                         self.insymbol()
                         wa.frac = self.expression(fsys | {"comma", "rparent"})
-                        if wa.frac.ty is not None and not is_int(wa.frac.ty):
+                        if wa.frac.ty is not None and not is_integral(wa.frac.ty):
                             self.error(116, "the number of fraction digits must be an integer")
+                        elif wa.frac.ty is not None:
+                            wa.frac = self.coerce(T.INTPTR, wa.frac)
                         if t is not None and not is_real(t):
                             self.error(124, "the second ':' field (fraction digits) is only allowed for reals")
                 args.append(wa)

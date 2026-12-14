@@ -19,9 +19,19 @@ def is_uint(t: Optional[T.Type]) -> bool:
     return T.host_type(t) is T.UINTPTR
 
 
+def is_wide(t: Optional[T.Type]) -> bool:
+    """True for int64_t and uint64_t (64-bit mode)."""
+    return T.host_type(t) in (T.I64PTR, T.U64PTR)
+
+
 def is_integral(t: Optional[T.Type]) -> bool:
-    """True for the integer types: integer, uint32 and their subranges."""
-    return is_int(t) or is_uint(t)
+    """True for the integer types: integer, uint32, int64_t, uint64_t and their subranges (int8_t, uint8_t, int16_t,
+    uint16_t and the subranges that a program declares)."""
+    return T.host_type(t) in T.INTEGRAL_HOSTS
+
+
+# VM operand class (the `mode` of a Binary node) of each integral host type
+INT_MODE = {T.INTPTR: "int", T.UINTPTR: "uint", T.I64PTR: "i64", T.U64PTR: "u64"}
 
 
 def is_real(t: Optional[T.Type]) -> bool:
@@ -59,38 +69,47 @@ class ExprParser(DeclParser):
             return N.Const(float(e.value), T.REALPTR, e.line)
         return N.ToReal(e, e.line)
 
+    def convert(self, e: N.Expr, host: T.Type) -> N.Expr:
+        """An integral value as the integral host type `host` (integer, uint32, int64_t or uint64_t). A constant is
+        converted now and must fit; any other value is checked when the program runs."""
+        if T.host_type(e.ty) is host:
+            return e
+        if isinstance(e, N.Const) and isinstance(e.value, int):
+            lo, hi = T.bounds(host)
+            if not lo <= e.value <= hi:
+                if host is T.UINTPTR and e.value < 0:
+                    self.error(203, f"the constant {e.value} is negative and does not fit in uint32")
+                elif host is T.INTPTR and e.value > T.MAXINT:
+                    self.error(203, f"the constant {e.value} is larger than maxint and does not fit in integer")
+                else:
+                    self.error(203, f"the constant {e.value} does not fit in {T.type_name(host)} "
+                               f"({lo}..{hi})")
+                return e
+            return N.Const(e.value, host, e.line)
+        return N.Conv(e, host, e.line)
+
     def to_uint(self, e: N.Expr) -> N.Expr:
         """An integer value as a uint32: a constant must not be negative, any other value is checked when it runs."""
-        if is_uint(e.ty):
-            return e
-        if isinstance(e, N.Const):
-            if e.value < 0:
-                self.error(203, f"the constant {e.value} is negative and does not fit in uint32")
-                return e
-            return N.Const(e.value, T.UINTPTR, e.line)
-        return N.Conv(e, T.UINTPTR, e.line)
+        return self.convert(e, T.UINTPTR)
 
     def to_int(self, e: N.Expr) -> N.Expr:
         """A uint32 value as an integer: a constant must not exceed maxint, any other value is checked when it runs."""
-        if is_int(e.ty):
-            return e
-        if isinstance(e, N.Const):
-            if e.value > T.MAXINT:
-                self.error(203, f"the constant {e.value} is larger than maxint and does not fit in integer")
-                return e
-            return N.Const(e.value, T.INTPTR, e.line)
-        return N.Conv(e, T.INTPTR, e.line)
+        return self.convert(e, T.INTPTR)
 
     def coerce(self, target: Optional[T.Type], e: N.Expr) -> N.Expr:
-        """`e` converted to the integer type of `target` when one is integer and the other uint32; any other
-        combination is returned as it is."""
+        """`e` converted to the integral host type of `target` when both are integral and the host types differ (for
+        example an integer assigned to a uint32 or an int64_t); any other combination is returned as it is."""
         if target is None or e.ty is None:
             return e
-        if is_uint(target) and is_int(e.ty):
-            return self.to_uint(e)
-        if is_int(target) and is_uint(e.ty):
-            return self.to_int(e)
+        if is_integral(target) and is_integral(e.ty):
+            return self.convert(e, T.host_type(target))
         return e
+
+    def operand_host(self, l: N.Expr, r: N.Expr):
+        """Convert the operands of an integral operation to their common type (the usual arithmetic conversions);
+        returns (left, right, host type)."""
+        h = T.arith_type(T.host_type(l.ty), T.host_type(r.ty))
+        return self.convert(l, h), self.convert(r, h), h
 
     # ------------------------------------------------------------ selectors
     def variable_ref(self, lcp: Ident, scope_kind: str, with_slot) -> N.Expr:
@@ -346,15 +365,26 @@ class ExprParser(DeclParser):
             if not is_numeric(left.ty):
                 self.error(134, f"a sign can only be applied to integers and reals, found {T.type_name(left.ty)}")
                 left = self.bad(line)
-            elif signed == "minus" and is_uint(left.ty):
-                self.error(134, "a uint32 value cannot be negated",
-                           hint="subtract it from 0 in a signed expression, or convert it with ord() first")
+            elif signed == "minus" and T.host_type(left.ty) in (T.UINTPTR, T.U64PTR, T.I64PTR) \
+                    and isinstance(left, N.Const) and self.lex.real_bits == 64:
+                # a constant that only a 64-bit type holds: -3000000000, -9223372036854775808
+                value = -left.value
+                if value < T.INT64_MIN:
+                    self.error(203, f"the constant {value} does not fit in int64_t")
+                    left = self.bad(line)
+                else:
+                    left = N.Const(value, T.INTPTR if -T.MAXINT <= value else T.I64PTR, line)
+            elif signed == "minus" and T.host_type(left.ty) in (T.UINTPTR, T.U64PTR):
+                self.error(134, f"a {T.type_name(T.host_type(left.ty))} value cannot be negated",
+                           hint="subtract it from 0 in a signed expression, or convert it with ord() first"
+                           if is_uint(left.ty) else "assign it to an int64_t variable first")
                 left = self.bad(line)
             elif signed == "minus":
+                h = T.REALPTR if is_real(left.ty) else T.host_type(left.ty)
                 if isinstance(left, N.Const):
-                    left = N.Const(-left.value, left.ty if is_real(left.ty) else T.INTPTR, line)
+                    left = N.Const(-left.value, left.ty if is_real(left.ty) else h, line)
                 else:
-                    left = N.Unary("neg", left, T.REALPTR if is_real(left.ty) else T.INTPTR, line)
+                    left = N.Unary("neg", left, h, line)
         while self.sy == "addop":
             lop = self.op
             line = self.tok.line
@@ -378,8 +408,8 @@ class ExprParser(DeclParser):
             if is_int(lt) and is_int(rt):
                 mode, ty = "int", T.INTPTR
             elif is_integral(lt) and is_integral(rt):
-                mode, ty = "uint", T.UINTPTR
-                l, r = self.to_uint(l), self.to_uint(r)
+                l, r, ty = self.operand_host(l, r)
+                mode = INT_MODE[ty]
             elif is_numeric(lt) and is_numeric(rt):
                 mode, ty = "real", T.REALPTR
                 l, r = self.to_real(l), self.to_real(r)
@@ -397,8 +427,8 @@ class ExprParser(DeclParser):
             if is_int(lt) and is_int(rt):
                 mode, ty = "int", T.INTPTR
             elif is_integral(lt) and is_integral(rt):
-                mode, ty = "uint", T.UINTPTR
-                l, r = self.to_uint(l), self.to_uint(r)
+                l, r, ty = self.operand_host(l, r)
+                mode = INT_MODE[ty]
         elif lop in ("andop", "orop"):
             if is_bool(lt) and is_bool(rt):
                 mode, ty = "bool", T.BOOLPTR
@@ -414,9 +444,9 @@ class ExprParser(DeclParser):
                 "imod": "'mod' works on integers only",
                 "rdiv": "'/' works on integers and reals",
                 "andop": "'and' works on boolean operands", "orop": "'or' works on boolean operands",
-                "mul": "'*' works on integers, uint32, reals and sets",
-                "plus": "'+' works on integers, uint32, reals and sets",
-                "minus": "'-' works on integers, uint32, reals and sets"}.get(lop, "")
+                "mul": "'*' works on integers (int8_t ... uint64_t), reals and sets",
+                "plus": "'+' works on integers (int8_t ... uint64_t), reals and sets",
+                "minus": "'-' works on integers (int8_t ... uint64_t), reals and sets"}.get(lop, "")
 
     def expression(self, fsys: Set[str]) -> N.Expr:
         """Parse an expression; the node records the line of the symbol that follows it."""
@@ -453,8 +483,9 @@ class ExprParser(DeclParser):
         if is_integral(lt) and is_real(rt):
             left = self.to_real(left)
             return N.Binary(name, left, right, "real", T.BOOLPTR, line)
-        if is_integral(lt) and is_integral(rt) and (is_uint(lt) or is_uint(rt)):
-            return N.Binary(name, self.to_uint(left), self.to_uint(right), "uint", T.BOOLPTR, line)
+        if is_integral(lt) and is_integral(rt) and not (is_int(lt) and is_int(rt)):
+            left, right, h = self.operand_host(left, right)
+            return N.Binary(name, left, right, INT_MODE[h], T.BOOLPTR, line)
         if not (T.comptypes(lt, rt) or T.comptypes(rt, lt)):
             self.error(129, f"cannot compare {T.type_name(lt)} with {T.type_name(rt)}",
                        hint=self.operator_hint(lop) or "both sides of a comparison must have the same type")

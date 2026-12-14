@@ -16,17 +16,26 @@ ENTRY_ORDER = (
     "get", "put", "reset", "rewrite", "read", "write", "pack", "unpack", "new", "readln", "writeln",
     "abs", "sqr", "trunc", "odd", "ord", "chr", "pred", "succ", "eof", "eoln",
     "sin", "cos", "exp", "sqrt", "ln", "arctan", "maxint", "round", "page", "dispose", "uint32",
+    "int8_t", "int16_t", "int32_t", "uint8_t", "uint16_t", "uint32_t", "int64_t", "uint64_t",
 )
 
 
-def make_standard_scope() -> Scope:
-    """Build the outermost scope that holds the predeclared identifiers."""
+def make_standard_scope(wide: bool = False) -> Scope:
+    """Build the outermost scope that holds the predeclared identifiers.
+
+    `wide` is the 64-bit mode (`--real64`): only then do the types `int64_t` and `uint64_t` exist."""
     sc = Scope()
     sc.kind = "block"
     made = {}
 
-    for name, ty in (("integer", T.INTPTR), ("real", T.REALPTR), ("char", T.CHARPTR),
-                     ("boolean", T.BOOLPTR), ("text", T.TEXTPTR), ("uint32", T.UINTPTR)):
+    types = [("integer", T.INTPTR), ("real", T.REALPTR), ("char", T.CHARPTR),
+             ("boolean", T.BOOLPTR), ("text", T.TEXTPTR), ("uint32", T.UINTPTR),
+             # the fixed-width integers of <stdint.h>: int32_t is `integer` and uint32_t is `uint32`
+             ("int8_t", T.INT8PTR), ("int16_t", T.INT16PTR), ("int32_t", T.INTPTR),
+             ("uint8_t", T.UINT8PTR), ("uint16_t", T.UINT16PTR), ("uint32_t", T.UINTPTR)]
+    if wide:
+        types += [("int64_t", T.I64PTR), ("uint64_t", T.U64PTR)]
+    for name, ty in types:
         i = Ident(name, TYPES)
         i.idtype = ty
         made[name] = i
@@ -61,7 +70,8 @@ def make_standard_scope() -> Scope:
         i.key = name
         made[name] = i
     for name in ENTRY_ORDER:
-        sc.enter(made[name])
+        if name in made:
+            sc.enter(made[name])
     return sc
 
 

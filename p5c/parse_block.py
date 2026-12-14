@@ -28,7 +28,7 @@ class Parser(StmtParser):
 
     # ------------------------------------------------------------ program
     def parse_program(self) -> N.Program:
-        self.scopes.append(make_standard_scope())
+        self.scopes.append(make_standard_scope(self.lex.real_bits == 64))
         check_var_blocks = self.lex.options.get("i", False)
         check_variants = self.lex.options.get("v", True)
         main = N.Routine(None, 1, None)
@@ -294,6 +294,12 @@ class Parser(StmtParser):
             elif p.idtype is not None and T.contains_file(p.idtype):
                 self.error(399, f"parameter '{p.text}' of the external routine '{lcp.text}' contains a file",
                            "files cannot be passed to external routines")
+            elif p.idtype is not None and T.is_wide(p.idtype):
+                self.error(399, f"parameter '{p.text}' of the external routine '{lcp.text}' is a 64-bit integer",
+                           "host functions read integers as 32-bit values; pass an integer or a uint32")
+        if lcp.klass == FUNC and T.is_wide(lcp.idtype):
+            self.error(399, f"the external function '{lcp.text}' returns a 64-bit integer",
+                       "host functions return integers as 32-bit values; return an integer or a uint32")
         if self.sy == "semicolon":
             self.insymbol()
         else:

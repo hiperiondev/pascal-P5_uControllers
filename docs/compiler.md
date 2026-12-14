@@ -295,6 +295,39 @@ exact type (error 199). `irgen_expr.py` turns the nodes into services:
 (error 149) or as the base of a set (error 169). A `for` loop over a `uint32` variable checks that its bounds are in
 0..`maxint` (`check_loop_bound`).
 
+## The fixed-width integer types
+
+The names of `<stdint.h>` are predeclared in `environ.py` (`ENTRY_ORDER`, `make_standard_scope`). `int8_t`, `int16_t`,
+`uint8_t` and `uint16_t` are named subranges of `integer` (`T.make_named_range`): the arithmetic is done as `integer` and
+the assignment is range checked like that to any subrange. `int32_t` is `integer` and `uint32_t` is `uint32`. `int64_t`
+and `uint64_t` (`T.I64PTR`, `T.U64PTR`, one cell) are declared only when the lexer has `real_bits == 64`; without
+`--real64` the identifier is undeclared (error 104, with a hint in `searchid`) and the lexer rejects a literal above
+4294967295 (error 203). With `--real64` the lexer accepts literals up to 18446744073709551615 and `int_const_type` picks
+the first of `integer`, `uint32`, `int64_t`, `uint64_t` that holds the value.
+
+`T.arith_type(a, b)` implements the usual arithmetic conversions over the host types `integer`, `uint32`, `int64_t` and
+`uint64_t`: with equal signedness the wider type wins; with different signedness the unsigned type wins unless the signed
+one is wider. `parse_expr.py` converts both operands with `convert(e, host)` (`operand_host`), which checks a constant
+at compile time (error 203) and otherwise wraps the operand in `N.Conv`; the `N.Binary` node gets the mode `int`, `uint`,
+`i64` or `u64` (`INT_MODE`). `irgen_expr.py` turns the nodes into services:
+
+| Operation | Services |
+|-----------|----------|
+| `+ - * div mod` on `i64` or `u64` | `LADD LSUB LMUL LDIV LMOD`, the argument 0 for `int64_t` and 1 for `uint64_t` |
+| comparisons | `LCMP`, relation plus 8 for `uint64_t` |
+| unary minus, `abs` | `LNEG`, `LABS` (`int64_t`; `abs` of an unsigned type is the identity) |
+| `sqr`, `odd` | `LSQR`, `LODD` |
+| `succ`, `pred` | `LADD`, `LSUB` of the constant 1 |
+| `N.Conv` with a 64-bit type on either side | `LCONV` with source and target kinds; a conversion between `integer` and `uint32` stays `CHK 0..maxint` |
+| 64-bit integer to `real` | `LTOREAL` |
+| a 64-bit constant | `LCONST` with a table entry (low word, high word) |
+| `write`, `read` | `WR_LONG`, `RD_LONG` |
+
+Unary minus of an unsigned type is an error (134); a negative literal is folded into the signed type that holds it. The
+64-bit types are rejected as subrange bases (error 399), array index types (149), set base types (169), `for` control
+variables (143), `case` selectors (144), and parameters and results of `external` routines (399, in
+`external_directive`). A value written to a typed file of another integer type is converted with `coerce`.
+
 ## Optimizer
 
 The optimizer is a pipeline of passes in separate files. `optimizer.py` is the pass manager: it builds the list of passes

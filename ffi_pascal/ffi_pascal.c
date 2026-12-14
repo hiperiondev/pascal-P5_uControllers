@@ -226,7 +226,7 @@ const char *pas_string(uint32_t idx, uint32_t *len) {
 // Pushes the value of a cell onto the VM stack.
 static inline void push_cell(vm_thread_t **thread, uint32_t a) {
     if (pas_def[a] == CELL_REAL) {
-        pas_push_real(thread, pas_cell_to_real(pas_mem[a]));
+        pas_push_bits(thread, pas_mem[a]);
     } else {
         pas_push_int(thread, (int32_t)pas_mem[a]);
     }
@@ -235,7 +235,7 @@ static inline void push_cell(vm_thread_t **thread, uint32_t a) {
 // Stores a stack value into a cell.
 static inline void cell_store_slot(uint32_t a, const vm_value_t *v) {
     if (v->type == VM_VAL_FLOAT) {
-        pas_mem[a] = pas_real_to_cell(pas_as_real(*v));
+        pas_mem[a] = pas_slot_bits(v);
         pas_def[a] = CELL_REAL;
     } else {
         pas_mem[a] = pas_slot_int(v);

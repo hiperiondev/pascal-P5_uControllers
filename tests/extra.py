@@ -8,7 +8,8 @@ Every `tests/extra/<name>.pas` is compiled, run in an empty directory and its ou
 
 The programs are compiled with the default 32-bit reals and run on `build/runtime/runvm`. With `--real64` they are compiled
 with `p5c --real64` and run on `build/runtime/runvm64`; a case whose output depends on the width of the reals has the expected
-output of that mode in `tests/extra/<name>.out64`, and the other cases use `<name>.out` in both.
+output of that mode in `tests/extra/<name>.out64`, and the other cases use `<name>.out` in both. A case whose name contains `_i64`
+uses the 64-bit integer types, which exist only in the 64-bit mode, so it runs only with `--real64`.
 """
 import argparse
 import os
@@ -51,7 +52,7 @@ def main() -> int:
     runvm = RUNVM
     if a.real64 and not os.environ.get("P5_RUNVM"):
         runvm = os.path.join(BUILD_ROOT, "runtime", "runvm64")
-    names = sorted(f[:-4] for f in os.listdir(EXTRA) if f.endswith(".pas"))
+    names = sorted(f[:-4] for f in os.listdir(EXTRA) if f.endswith(".pas") and (a.real64 or "_i64" not in f))
     failed = 0
     for name in names:
         why = run_case(name, a.real64, runvm)

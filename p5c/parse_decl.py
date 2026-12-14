@@ -99,8 +99,11 @@ class DeclParser(ParserBase):
             return ident
         if not prterr:
             return self.dummies[self.dummy_class(classes)]
-        self.error(104, f"'{self.tok.text}' has not been declared",
-                   hint="declare it in the const/type/var part, check its spelling, or declare it before its use")
+        hint = "declare it in the const/type/var part, check its spelling, or declare it before its use"
+        if self.tok.val in T.WIDE_TYPE_NAMES and self.lex.real_bits != 64:
+            hint = ("the 64-bit integer types int64_t and uint64_t exist only in 64-bit mode: compile with --real64 "
+                    "and run the program on runvm64")
+        self.error(104, f"'{self.tok.text}' has not been declared", hint=hint)
         ident, wrong = self.search_tree(classes, True)
         if wrong:
             self.error(103, f"'{self.tok.text}' is a {self.class_word_of(self.tok.val)}, but "
@@ -216,8 +219,12 @@ class DeclParser(ParserBase):
             self.insymbol()
         lt, lv = self.const_term(fsys, first, bool(sign))
         if sign:
-            if lt is T.INTPTR or lt is T.REALPTR or (lt is T.UINTPTR and sign > 0):
+            if lt is T.INTPTR or lt is T.REALPTR or (lt in T.INTEGRAL_HOSTS and sign > 0):
                 lv = -lv if sign < 0 else lv
+            elif lt in (T.UINTPTR, T.I64PTR, T.U64PTR) and self.lex.real_bits == 64 and -lv >= T.INT64_MIN:
+                # a constant that only a 64-bit type holds: -3000000000, -9223372036854775808
+                lv = -lv
+                lt = T.INTPTR if lv >= -T.MAXINT else T.I64PTR
             elif lt is not None:
                 self.error(105, "a sign can be applied only to integer and real constants")
         while self.sy == "addop":
@@ -297,8 +304,10 @@ class DeclParser(ParserBase):
             self.error(4)
         if at is None:
             return None, 0
-        integral = at is T.INTPTR or at is T.UINTPTR
-        if key == "abs" and (integral or at is T.REALPTR):
+        integral = at in T.INTEGRAL_HOSTS
+        if key == "abs" and integral:
+            return self.const_int(abs(av), at)
+        if key == "abs" and at is T.REALPTR:
             return at, abs(av)
         if key == "sqr" and (integral or at is T.REALPTR):
             return self.const_arith("mul", at, av, at, av)
@@ -322,7 +331,7 @@ class DeclParser(ParserBase):
         return self.const_error(f"'{key}' cannot be applied to a constant of type {T.type_name(at)}", 125)
 
     def const_int(self, value: int, ty: T.Type) -> Tuple[Optional[T.Type], object]:
-        """The integer constant `value` of type integer or uint32; an error when it does not fit."""
+        """The integer constant `value` of the integral type `ty`; an error when it does not fit."""
         lo, hi = T.bounds(ty)
         if not lo <= value <= hi:
             return self.const_error(f"the value {value} of a constant expression is outside the range of "
@@ -335,7 +344,7 @@ class DeclParser(ParserBase):
             return None, 0
         sym = {"mul": "*", "rdiv": "/", "idiv": "div", "imod": "mod", "andop": "and", "plus": "+", "minus": "-",
                "orop": "or"}[op]
-        ints = (T.INTPTR, T.UINTPTR)
+        ints = T.INTEGRAL_HOSTS
         li, ri = lt in ints, rt in ints
         lr, rr = lt is T.REALPTR, rt is T.REALPTR
         if op in ("andop", "orop"):
@@ -348,11 +357,11 @@ class DeclParser(ParserBase):
                 if op == "imod" and rv < 0:
                     return self.const_error("the divisor of 'mod' in a constant expression must be positive")
                 value = lv % rv if op == "imod" else abs(lv) // abs(rv) * (1 if (lv < 0) == (rv < 0) else -1)
-                return self.const_int(value, T.UINTPTR if T.UINTPTR in (lt, rt) else T.INTPTR)
+                return self.const_int(value, T.arith_type(lt, rt))
         elif (li or lr) and (ri or rr):
             if li and ri and op != "rdiv":
                 value = lv * rv if op == "mul" else lv + rv if op == "plus" else lv - rv
-                return self.const_int(value, T.UINTPTR if T.UINTPTR in (lt, rt) else T.INTPTR)
+                return self.const_int(value, T.arith_type(lt, rt))
             a, b = float(lv), float(rv)
             if op == "rdiv":
                 if b == 0.0:
@@ -369,7 +378,7 @@ class DeclParser(ParserBase):
         """The BOOLEAN value of a comparison of two constants."""
         if lt is None or rt is None:
             return None, 0
-        ints = (T.INTPTR, T.UINTPTR)
+        ints = T.INTEGRAL_HOSTS
         numeric = (lt in ints or lt is T.REALPTR) and (rt in ints or rt is T.REALPTR)
         same = T.is_ordinal(lt) and T.is_ordinal(rt) and (T.host_type(lt) is T.host_type(rt) or (lt in ints and rt in ints))
         if not (numeric or same):
@@ -469,6 +478,10 @@ class DeclParser(ParserBase):
                            f"bound that is not negative")
             hh = T.UINTPTR
             host = hi_t = T.UINTPTR
+        if T.is_wide(hh) or T.is_wide(T.host_type(hi_t)):
+            self.error(399, "a subrange of int64_t or uint64_t is not supported",
+                       hint="use the type int64_t or uint64_t itself, or a subrange of integer")
+            return None
         if hh is not T.host_type(hi_t):
             self.error(107, f"the bounds have different types ({T.type_name(host)} and {T.type_name(hi_t)})")
         if hh is T.REALPTR:
@@ -549,7 +562,7 @@ class DeclParser(ParserBase):
                     if T.host_type(lsp2) is T.REALPTR:
                         self.error(109)
                         lsp2 = None
-                    elif lsp2 is T.INTPTR or T.host_type(lsp2) is T.UINTPTR:
+                    elif lsp2 is T.INTPTR or T.host_type(lsp2) is T.UINTPTR or T.is_wide(lsp2):
                         self.error(149)
                         lsp2 = None
                 else:

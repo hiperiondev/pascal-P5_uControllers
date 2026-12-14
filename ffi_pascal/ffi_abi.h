@@ -245,8 +245,37 @@ enum ffi_fn {
     FFI_UCMP = 149,    /**< arg = relation 0..5 (lt le gt ge eq ne). ( a b -- BOOL ) `uint32` comparison. */
     FFI_UTOREAL = 150, /**< ( u -- r ) converts a `uint32` to a real. */
     FFI_WR_UINT = 151, /**< ( f v w -- ) writes a `uint32` in decimal; w = INT32_MIN selects the default width. */
-    FFI_RD_UINT = 152  /**< ( f -- v ) reads a `uint32` in decimal; TRAP_BADINT when no digits follow (a sign `-` is
+    FFI_RD_UINT = 152, /**< ( f -- v ) reads a `uint32` in decimal; TRAP_BADINT when no digits follow (a sign `-` is
                             not accepted), TRAP_READRANGE above 4294967295. */
+
+    /* ---- int64_t and uint64_t: the 64-bit integer types, present only in 64-bit mode (PAS_REAL64) ----------------
+     * A value of these types travels on the VM stack as a FLOAT slot whose payload is the 64-bit pattern of the value
+     * (the form of a 64-bit real), and a memory cell holds the same pattern. A runner built without PAS_REAL64
+     * does not implement these services (it raises TRAP_GROUP), and `p5c` emits them only for a program compiled with
+     * `--real64`. An `arg` of `unsigned` is 0 for int64_t and 1 for uint64_t. Every conversion between two integer
+     * types is checked: a value that the target type cannot hold raises TRAP_RANGE. */
+    FFI_LCONST = 153,  /**< arg = table entry (low word, high word). ( -- v ) pushes a 64-bit constant. */
+    FFI_LADD = 154,    /**< arg = unsigned. ( a b -- a+b ) TRAP_OVERFLOW when the sum does not fit. */
+    FFI_LSUB = 155,    /**< arg = unsigned. ( a b -- a-b ) TRAP_OVERFLOW when the difference does not fit. */
+    FFI_LMUL = 156,    /**< arg = unsigned. ( a b -- a*b ) TRAP_OVERFLOW when the product does not fit. */
+    FFI_LDIV = 157,    /**< arg = unsigned. ( a b -- a div b ) truncates toward zero; TRAP_ZERODIV on a zero divisor,
+                            TRAP_OVERFLOW for INT64_MIN div -1. */
+    FFI_LMOD = 158,    /**< arg = unsigned. ( a b -- a mod b ) the result is never negative; TRAP_MODDIV when b is not
+                            positive. */
+    FFI_LNEG = 159,    /**< ( a -- -a ) `int64_t` negation; TRAP_OVERFLOW for INT64_MIN. */
+    FFI_LABS = 160,    /**< ( a -- abs a ) `int64_t` absolute value; TRAP_OVERFLOW for INT64_MIN. */
+    FFI_LSQR = 161,    /**< arg = unsigned. ( a -- a*a ) TRAP_OVERFLOW when it does not fit. */
+    FFI_LCMP = 162,    /**< arg = relation 0..5 (lt le gt ge eq ne) | (unsigned << 3). ( a b -- BOOL ) comparison. */
+    FFI_LODD = 163,    /**< ( a -- INT ) 1 when the value is odd, else 0. */
+    FFI_LCONV = 164,   /**< arg = (source kind << 2) | target kind, a kind being 0 `integer`, 1 `uint32`, 2 `int64_t`,
+                            3 `uint64_t`. ( v -- w ) converts between the integer types; TRAP_RANGE when `w` does
+                            not exist in the target type. The operand and the result of a 32-bit kind are INT
+                            slots, those of a 64-bit kind are 64-bit slots. */
+    FFI_LTOREAL = 165, /**< arg = unsigned. ( a -- r ) converts a 64-bit integer to the nearest real. */
+    FFI_WR_LONG = 166, /**< arg = unsigned. ( f v w -- ) writes a 64-bit integer in decimal; w = INT32_MIN selects the
+                            default width. */
+    FFI_RD_LONG = 167  /**< arg = unsigned. ( f -- v ) reads a 64-bit integer in decimal; TRAP_BADINT when no digits
+                            follow, TRAP_READRANGE when the value does not fit (an `uint64_t` accepts no sign). */
 };
 
 /**
@@ -268,14 +297,17 @@ enum ffi_fn {
  */
 /** @brief Identifiers of the groups. Every enumerator must be written as `NAME = number,` on its own line. */
 enum pas_group {
-    PAS_GRP_MATH = 0,    /**< `sin`, `cos`, `arctan`, `exp`, `ln`, `sqrt`. */
-    PAS_GRP_REAL = 1,    /**< Reals: `trunc`, `round`, `/`, real constants, arithmetic, comparison, `uint32` to real. */
-    PAS_GRP_ARITH = 2,   /**< `abs`, `sqr` of an integer, `odd`, `uint32` arithmetic and comparison. */
+    PAS_GRP_MATH = 0, /**< `sin`, `cos`, `arctan`, `exp`, `ln`, `sqrt`. */
+    PAS_GRP_REAL = 1, /**< Reals: `trunc`, `round`, `/`, real constants, arithmetic, comparison, `uint32` and 64-bit
+                         integer to real. */
+    PAS_GRP_ARITH =
+        2, /**< `abs`, `sqr` of an integer, `odd`, `uint32` arithmetic and comparison, the 64-bit integers. */
     PAS_GRP_ORDINAL = 3, /**< `chr`, `succ`, `pred` (`ord` needs no service). */
     PAS_GRP_HEAP = 4,    /**< `new` and `dispose`, with the free blocks and the variant tags they track. */
     PAS_GRP_PACK = 5,    /**< `pack` and `unpack`. */
     PAS_GRP_FILE = 6,  /**< File objects: `reset`, `rewrite`, `get`, `put`, `eof`, the buffer variable, typed files. */
-    PAS_GRP_TEXT = 7,  /**< Text files: `read`, `write` (also `uint32`), `readln`, `writeln`, `page`, `eoln`. */
+    PAS_GRP_TEXT = 7,  /**< Text files: `read`, `write` (also `uint32` and the 64-bit integers), `readln`, `writeln`,
+                          `page`,  `eoln`. */
     PAS_GRP_REALIO = 8 /**< The real format of `write` and `read` (field width and fraction, reading a real). */
 };
 
@@ -287,9 +319,10 @@ enum pas_group {
 #define PAS_GRP_MATH_SERVICES FFI_SQRT, FFI_SIN, FFI_COS, FFI_EXP, FFI_LN, FFI_ARCTAN
 #define PAS_GRP_REAL_SERVICES                                                                                          \
     FFI_TOREAL, FFI_UTOREAL, FFI_TRUNC, FFI_ROUND, FFI_ABSR, FFI_SQRR, FFI_NEGR, FFI_RDIV, FFI_RELR, FFI_RADD,         \
-        FFI_RSUB, FFI_RMUL, FFI_RCONST
+        FFI_RSUB, FFI_RMUL, FFI_RCONST, FFI_LTOREAL
 #define PAS_GRP_ARITH_SERVICES                                                                                         \
-    FFI_ABSI, FFI_SQRI, FFI_ODD, FFI_UADD, FFI_USUB, FFI_UMUL, FFI_UDIV, FFI_UMOD, FFI_USQR, FFI_UCMP
+    FFI_ABSI, FFI_SQRI, FFI_ODD, FFI_UADD, FFI_USUB, FFI_UMUL, FFI_UDIV, FFI_UMOD, FFI_USQR, FFI_UCMP, FFI_LCONST,     \
+        FFI_LADD, FFI_LSUB, FFI_LMUL, FFI_LDIV, FFI_LMOD, FFI_LNEG, FFI_LABS, FFI_LSQR, FFI_LCMP, FFI_LODD, FFI_LCONV
 #define PAS_GRP_ORDINAL_SERVICES FFI_CHR, FFI_SUCC, FFI_PRED
 #define PAS_GRP_HEAP_SERVICES    FFI_NEW, FFI_NEWT, FFI_DISPOSE, FFI_DISPT
 #define PAS_GRP_PACK_SERVICES    FFI_PACK, FFI_UNPACK
@@ -298,7 +331,7 @@ enum pas_group {
         FFI_FBADDR, FFI_FBREF, FFI_FILEPUT, FFI_FILEGET
 #define PAS_GRP_TEXT_SERVICES                                                                                          \
     FFI_EOLN, FFI_PAGE, FFI_WR_INT, FFI_WR_UINT, FFI_WR_CHAR, FFI_WR_BOOL, FFI_WR_STR, FFI_WR_ARR, FFI_WR_NL,          \
-        FFI_RD_INT, FFI_RD_UINT, FFI_RD_CHAR, FFI_RD_LN
+        FFI_RD_INT, FFI_RD_UINT, FFI_RD_CHAR, FFI_RD_LN, FFI_WR_LONG, FFI_RD_LONG
 #define PAS_GRP_REALIO_SERVICES FFI_WR_REAL, FFI_RD_REAL
 
 #define PAS_GRP_MATH_REQUIRES    0

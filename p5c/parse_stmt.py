@@ -3,7 +3,7 @@ from typing import List, Optional, Set
 
 from . import nodes as N
 from . import ptypes as T
-from .parse_expr import is_int, is_integral, is_real, is_uint, simple_scalar
+from .parse_expr import is_int, is_integral, is_real, simple_scalar
 from .parse_std import StdParser
 from .parser_base import STATBEG
 from .symtab import FIELD, FUNC, KONST, PROC, VARS, WITH, Ident, Scope
@@ -314,6 +314,10 @@ class StmtParser(StdParser):
         if lsp is not None and not (simple_scalar(lsp) and T.host_type(lsp) is not T.REALPTR):
             self.error(144, f"the case selector must be an ordinal value, found {T.type_name(lsp)}")
             lsp = None
+        elif lsp is not None and T.is_wide(lsp):
+            self.error(144, f"the case selector cannot be {T.type_name(lsp)}",
+                       hint="assign it to an integer or uint32 variable first (checked), or use if statements")
+            lsp = None
         if self.sy == "ofsy":
             self.insymbol()
         else:
@@ -431,6 +435,10 @@ class StmtParser(StdParser):
             if ty is not None and not (simple_scalar(ty) and T.host_type(ty) is not T.REALPTR):
                 self.error(143, f"the control variable must be an ordinal type, not {T.type_name(ty)}")
                 ty = None
+            elif ty is not None and T.is_wide(ty):
+                self.error(143, f"the control variable cannot be {T.type_name(ty)}",
+                           hint="use an integer variable, or a while loop for a 64-bit counter")
+                ty = None
             self.insymbol()
         else:
             self.error(2)
@@ -472,7 +480,7 @@ class StmtParser(StdParser):
         is converted."""
         if ty is None or e.ty is None:
             return e
-        if is_integral(ty) and is_integral(e.ty) and is_uint(ty) != is_uint(e.ty):
+        if is_integral(ty) and is_integral(e.ty) and T.host_type(ty) is not T.host_type(e.ty):
             return self.coerce(ty, e)
         if not T.comptypes(ty, e.ty) or T.host_type(e.ty) is T.REALPTR:
             self.error(145, f"the loop bound has type {T.type_name(e.ty)}, the control variable has "

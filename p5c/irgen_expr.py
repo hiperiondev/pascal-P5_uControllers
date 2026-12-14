@@ -10,6 +10,15 @@ from .layout import cells, field_offset, is_aggregate, is_real, is_set
 def is_uint(t) -> bool:
     """True for uint32 and its subranges."""
     return T.host_type(t) is T.UINTPTR
+
+
+def is_wide(t) -> bool:
+    """True for `int64_t` and `uint64_t`."""
+    return T.host_type(t) in (T.I64PTR, T.U64PTR)
+
+
+# kind numbers of the integer types in the arguments of the conversion service
+INT_KIND = {T.INTPTR: 0, T.UINTPTR: 1, T.I64PTR: 2, T.U64PTR: 3}
 from .vmisa import TRAP
 
 CMP_VM = {"lt": "LT", "le": "LTE", "gt": "GT", "ge": "GTE", "eq": "EQU"}
@@ -69,7 +78,9 @@ class ExprGen(GenBase):
         real = e.mode == "real"
         self.gen_operand(e.left, real)
         self.gen_operand(e.right, real)
-        if e.mode == "uint" and op not in ("eq", "ne"):
+        if e.mode in ("i64", "u64"):
+            self.ffi("LCMP", CMP_REL[op] | (8 if e.mode == "u64" else 0))
+        elif e.mode == "uint" and op not in ("eq", "ne"):
             # equality of two bit patterns does not depend on the sign, the order does
             self.ffi("UCMP", CMP_REL[op])
         elif real:
@@ -101,7 +112,17 @@ class ExprGen(GenBase):
     def gen_operand(self, e: N.Expr, real: bool) -> None:
         self.gen_expr(e)
         if real and not is_real(e.ty):
-            self.ffi("UTOREAL" if is_uint(e.ty) else "TOREAL")
+            self.to_real(e.ty)
+
+    def to_real(self, t) -> None:
+        """Convert the integer on the stack, of type `t`, to real."""
+        h = T.host_type(t)
+        if h is T.UINTPTR:
+            self.ffi("UTOREAL")
+        elif h in (T.I64PTR, T.U64PTR):
+            self.ffi("LTOREAL", 1 if h is T.U64PTR else 0)
+        else:
+            self.ffi("TOREAL")
 
     # ---------------------------------------------------------------- values
     def gen_expr(self, e: N.Expr) -> None:
@@ -134,11 +155,16 @@ class ExprGen(GenBase):
             self.gen_binary(e)
         elif isinstance(e, N.ToReal):
             self.gen_expr(e.operand)
-            self.ffi("UTOREAL" if is_uint(e.operand.ty) else "TOREAL")
+            self.to_real(e.operand.ty)
         elif isinstance(e, N.Conv):
-            # integer <-> uint32: the value must be a number that both types have, 0..maxint
             self.gen_expr(e.operand)
-            self.ffi("CHK", self.module.table(0, T.MAXINT, TRAP["RANGE"]))
+            src, dst = T.host_type(e.operand.ty), T.host_type(e.ty)
+            if src is T.I64PTR or src is T.U64PTR or dst is T.I64PTR or dst is T.U64PTR:
+                if src is not dst:
+                    self.ffi("LCONV", (INT_KIND[src] << 2) | INT_KIND[dst])
+            else:
+                # integer <-> uint32: the value must be a number that both types have, 0..maxint
+                self.ffi("CHK", self.module.table(0, T.MAXINT, TRAP["RANGE"]))
         elif isinstance(e, N.SetCtor):
             self.gen_setctor(e)
         else:
@@ -146,7 +172,11 @@ class ExprGen(GenBase):
 
     def gen_const(self, e: N.Const) -> None:
         v = e.value
-        if isinstance(v, float) or is_real(e.ty):
+        if is_wide(e.ty):
+            bits = int(v) & 0xFFFFFFFFFFFFFFFF
+            lo, hi = struct.unpack("<ii", struct.pack("<Q", bits))
+            self.ffi("LCONST", self.module.table(lo, hi))
+        elif isinstance(v, float) or is_real(e.ty):
             if self.module.real_bits == 64:
                 lo, hi = struct.unpack("<ii", struct.pack("<d", float(v)))
                 self.ffi("RCONST", self.module.table(lo, hi))
@@ -256,7 +286,7 @@ class ExprGen(GenBase):
     def gen_unary(self, e: N.Unary) -> None:
         if e.op == "neg":
             self.gen_expr(e.operand)
-            self.ffi("NEGR" if is_real(e.ty) else "NEGC")
+            self.ffi("NEGR" if is_real(e.ty) else "LNEG" if is_wide(e.ty) else "NEGC")
         else:
             self.gen_expr(e.operand)
             self.iconst(1)
@@ -292,6 +322,10 @@ class ExprGen(GenBase):
             return
         self.gen_expr(e.left)
         self.gen_expr(e.right)
+        if mode in ("i64", "u64"):
+            self.ffi({"add": "LADD", "sub": "LSUB", "mul": "LMUL", "idiv": "LDIV", "imod": "LMOD"}[op],
+                     1 if mode == "u64" else 0)
+            return
         if mode == "uint":
             self.ffi({"add": "UADD", "sub": "USUB", "mul": "UMUL", "idiv": "UDIV", "imod": "UMOD"}[op])
             return
@@ -344,11 +378,18 @@ class ExprGen(GenBase):
     def std_func_body(self, e: N.StdFunc, n: str, a: N.Expr) -> None:
         if n == "abs":
             self.gen_expr(a)
-            if not is_uint(a.ty):               # a uint32 is never negative
+            h = T.host_type(a.ty)
+            if h is T.I64PTR:
+                self.ffi("LABS")
+            elif h is not T.UINTPTR and h is not T.U64PTR:       # an unsigned value is never negative
                 self.ffi("ABSR" if is_real(a.ty) else "ABSI")
         elif n == "sqr":
             self.gen_expr(a)
-            self.ffi("SQRR" if is_real(a.ty) else "USQR" if is_uint(a.ty) else "SQRI")
+            h = T.host_type(a.ty)
+            if h in (T.I64PTR, T.U64PTR):
+                self.ffi("LSQR", 1 if h is T.U64PTR else 0)
+            else:
+                self.ffi("SQRR" if is_real(a.ty) else "USQR" if is_uint(a.ty) else "SQRI")
         elif n in ("trunc", "round"):
             self.gen_operand(a, True)
             self.ffi("TRUNC" if n == "trunc" else "ROUND")
@@ -359,7 +400,11 @@ class ExprGen(GenBase):
             self.ffi("CHR")
         elif n == "odd":
             self.gen_expr(a)
-            self.ffi("ODD")
+            self.ffi("LODD" if is_wide(a.ty) else "ODD")
+        elif n in ("succ", "pred") and is_wide(a.ty):
+            self.gen_expr(a)
+            self.ffi("LCONST", self.module.table(1, 0))
+            self.ffi("LADD" if n == "succ" else "LSUB", 1 if T.host_type(a.ty) is T.U64PTR else 0)
         elif n in ("succ", "pred") and a.ty is T.UINTPTR:
             self.gen_expr(a)
             self.iconst(1)

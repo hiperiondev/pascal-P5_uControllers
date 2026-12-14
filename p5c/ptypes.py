@@ -29,6 +29,10 @@ INT_SIZE, REAL_SIZE, CHAR_SIZE, BOOL_SIZE, SET_SIZE, PTR_SIZE = 4, 8, 1, 1, 32, 
 MAXINT = 2147483647
 # Largest value of the type `uint32`.
 UINT_MAX = 4294967295
+# Range of the 64-bit types `int64_t` and `uint64_t` (available only in 64-bit mode).
+INT64_MIN = -(1 << 63)
+INT64_MAX = (1 << 63) - 1
+UINT64_MAX = (1 << 64) - 1
 # Largest number of members of a set.
 SET_LIMIT = 256
 
@@ -91,6 +95,10 @@ CHARPTR = make_scalar("char", CHAR_SIZE)
 # `uint32`: unsigned 32 bits. A value lives in a cell as the bit pattern of the number, so 2**31 and above are the
 # patterns that a signed integer reads as negative numbers.
 UINTPTR = make_scalar("uint32", INT_SIZE)
+# `int64_t` and `uint64_t`: 64-bit integers, declared only when the program is compiled for 64-bit mode (`--real64`).
+# A value of these types lives in a memory cell as its 64-bit pattern.
+I64PTR = make_scalar("int64_t", 8)
+U64PTR = make_scalar("uint64_t", 8)
 BOOLPTR = make_scalar("boolean", BOOL_SIZE)
 BOOLPTR.declared = True      # false and true are enumeration constants
 # The type of `nil`: a pointer that points to nothing.
@@ -102,9 +110,59 @@ TEXTPTR.filtype = CHARPTR
 TEXTPTR.name = "text"
 
 
+def make_named_range(name: str, lo: int, hi: int) -> Type:
+    """A predeclared integer type with a fixed range: a subrange of `integer` that has a name of its own."""
+    t = Type(SUBRANGE, INT_SIZE)
+    t.rangetype = INTPTR
+    t.min, t.max = lo, hi
+    t.name = name
+    return t
+
+
+# The fixed-width integer types of C's <stdint.h> that are subranges of `integer`. `int32_t` is `integer` and `uint32_t`
+# is `uint32`; `int64_t` and `uint64_t` are I64PTR and U64PTR.
+INT8PTR = make_named_range("int8_t", -128, 127)
+INT16PTR = make_named_range("int16_t", -32768, 32767)
+UINT8PTR = make_named_range("uint8_t", 0, 255)
+UINT16PTR = make_named_range("uint16_t", 0, 65535)
+
+# Predeclared integer scalars, in the order of the usual arithmetic conversions (see `arith_type`).
+INTEGRAL_HOSTS = (INTPTR, UINTPTR, I64PTR, U64PTR)
+# Names of the types that exist only in 64-bit mode.
+WIDE_TYPE_NAMES = ("int64_t", "uint64_t")
+
+
 def int_const_type(value: int) -> Type:
-    """Type of an integer constant: integer up to maxint, uint32 above it."""
-    return INTPTR if value <= MAXINT else UINTPTR
+    """Type of an integer constant: integer up to maxint, uint32 up to 4294967295, then int64_t up to its largest value
+    and uint64_t above it (only a 64-bit program can write a constant that is larger than 4294967295)."""
+    if value <= MAXINT:
+        return INTPTR
+    if value <= UINT_MAX:
+        return UINTPTR
+    return I64PTR if value <= INT64_MAX else U64PTR
+
+
+def is_wide(t: Optional[Type]) -> bool:
+    """True for `int64_t`, `uint64_t` and nothing else (these types have no subranges)."""
+    return t is I64PTR or t is U64PTR
+
+
+def is_unsigned_host(h: Optional[Type]) -> bool:
+    return h is UINTPTR or h is U64PTR
+
+
+def arith_type(a: Type, b: Type) -> Type:
+    """The type of an operation on two integral types: the usual arithmetic conversions of C. Two types of one sign
+    give the wider; with different signs the unsigned type wins unless the signed one is wider (`int64_t` holds every
+    `uint32`). `a` and `b` are host types (integer, uint32, int64_t, uint64_t)."""
+    if a is b:
+        return a
+    width = {INTPTR: 32, UINTPTR: 32, I64PTR: 64, U64PTR: 64}
+    ua, ub = is_unsigned_host(a), is_unsigned_host(b)
+    if ua == ub:
+        return a if width[a] >= width[b] else b
+    u, s = (a, b) if ua else (b, a)
+    return u if width[u] >= width[s] else s
 
 
 def is_scalar_type(t: Optional[Type]) -> bool:
@@ -164,6 +222,10 @@ def bounds(t: Optional[Type]):
             return (-MAXINT, MAXINT)
         if t is UINTPTR:
             return (0, UINT_MAX)
+        if t is I64PTR:
+            return (INT64_MIN, INT64_MAX)
+        if t is U64PTR:
+            return (0, UINT64_MAX)
         if t is CHARPTR:
             return (0, 255)
         if t.declared:

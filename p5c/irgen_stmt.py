@@ -576,8 +576,11 @@ class StmtGen(ExprGen):
             self.gen_file(f, 1)
             self.gen_expr(e)
             width()
-            self.ffi("WR_CHAR" if h is T.CHARPTR else "WR_BOOL" if h is T.BOOLPTR
-                     else "WR_UINT" if h is T.UINTPTR else "WR_INT")
+            if h is T.I64PTR or h is T.U64PTR:
+                self.ffi("WR_LONG", 1 if h is T.U64PTR else 0)
+            else:
+                self.ffi("WR_CHAR" if h is T.CHARPTR else "WR_BOOL" if h is T.BOOLPTR
+                         else "WR_UINT" if h is T.UINTPTR else "WR_INT")
 
     def std_read(self, s: N.StdProc) -> None:
         f = s.args[0]
@@ -589,9 +592,13 @@ class StmtGen(ExprGen):
                 svc = ("RD_REAL" if h is T.REALPTR else "RD_CHAR" if h is T.CHARPTR
                        else "RD_UINT" if h is T.UINTPTR else "RD_INT")
 
-                def val(svc=svc, v=v):
+                wide = h is T.I64PTR or h is T.U64PTR
+                if wide:
+                    svc = "RD_LONG"
+
+                def val(svc=svc, v=v, wide=wide, h=h):
                     self.gen_file(f)
-                    self.ffi(svc)
+                    self.ffi(svc, 1 if h is T.U64PTR else 0) if wide else self.ffi(svc)
                     tab = self.range_table(v.ty, TRAP["READRANGE"])
                     if tab is not None:
                         self.ffi("CHK", tab)

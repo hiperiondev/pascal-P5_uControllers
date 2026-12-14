@@ -40,6 +40,28 @@ services trap with `TRAP_OVERFLOW` when the result leaves 0..4294967295 and with
 `UCMP` takes the relation (0 to 5, in the order of `ICMP`) as its argument and pushes a boolean. `UADD`, `USUB`, `UMUL`,
 `UDIV`, `UMOD`, `USQR` and `UCMP` are in the group `arith`, `UTOREAL` in `real`, `WR_UINT` and `RD_UINT` in `text`.
 
+The services of the 64-bit integers `int64_t` and `uint64_t` (numbered 153 to 167) exist only in a runner built with
+`PAS_REAL64`; `p5c` emits them only with `--real64`, and another runner answers them with `TRAP_GROUP`. A 64-bit value
+travels on the stack as a FLOAT slot that holds its 64 bits, as a 64-bit real does, and a memory cell holds the same bits
+(`pas_slot_bits()` and `pas_push_bits()` move them between the two without converting the value; `pas_pop_i64()` and
+`pas_push_i64()` read and write an integer). The argument `unsigned` of a service is 0 for `int64_t` and 1 for `uint64_t`.
+
+| Service | Number | Stack effect and meaning |
+|---------|--------|--------------------------|
+| `LCONST` | 153 | `( -- v )`: the argument is a table entry with the low and the high word of the constant |
+| `LADD LSUB LMUL` | 154 to 156 | `( a b -- r )`; `TRAP_OVERFLOW` when the result does not fit the type |
+| `LDIV LMOD` | 157, 158 | `( a b -- r )`; `LDIV` truncates toward zero and traps with `TRAP_ZERODIV` and, for `INT64_MIN div -1`, `TRAP_OVERFLOW`; `LMOD` is never negative and traps with `TRAP_MODDIV` when the divisor is not positive |
+| `LNEG LABS` | 159, 160 | `( a -- r )` on `int64_t`; `TRAP_OVERFLOW` for `INT64_MIN` |
+| `LSQR` | 161 | `( a -- a*a )`; `TRAP_OVERFLOW` when it does not fit |
+| `LCMP` | 162 | `( a b -- BOOL )`; the argument is the relation (0 to 5, in the order of `ICMP`) plus 8 for the unsigned order |
+| `LODD` | 163 | `( a -- INT )` |
+| `LCONV` | 164 | `( v -- w )`; the argument is `source kind * 4 + target kind`, a kind being 0 `integer`, 1 `uint32`, 2 `int64_t`, 3 `uint64_t`; `TRAP_RANGE` when `w` does not exist in the target type (the range of `integer` is `-maxint..maxint`) |
+| `LTOREAL` | 165 | `( a -- r )`, group `real` |
+| `WR_LONG` | 166 | `( f v w -- )`, group `text`; the default width is 20 |
+| `RD_LONG` | 167 | `( f -- v )`, group `text`; `TRAP_BADINT` without digits, `TRAP_READRANGE` when the value does not fit (`uint64_t` accepts no sign) |
+
+All of them except `LTOREAL`, `WR_LONG` and `RD_LONG` are in the group `arith`.
+
 Ordinal services: `CHR` (range 0..255), `SUCC` and `PRED` (the argument is a table entry `lo, hi`; `lo > hi` means that
 the result has no range to check). They are in the group `ordinal`.
 

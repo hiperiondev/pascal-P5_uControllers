@@ -128,6 +128,52 @@ static inline pas_real_t pas_cell_to_real(pas_cell_t bits) {
     return d;
 }
 
+/** @brief Bits of the FLOAT stack value `v` as the content of a memory cell (no conversion of the value). */
+static inline pas_cell_t pas_slot_bits(const vm_value_t *v) {
+#ifdef PAS_REAL64
+    return (pas_cell_t)(((uint64_t)v->lib_obj.lib_idx << 32) | v->lib_obj.heap_ref);
+#else
+    pas_cell_t bits;
+    memcpy(&bits, &v->number.real, sizeof bits);
+    return bits;
+#endif
+}
+
+/** @brief Pushes a FLOAT stack value that holds the bits `bits` of a memory cell (no conversion of the value). */
+static inline void pas_push_bits(vm_thread_t **thread, pas_cell_t bits) {
+    vm_value_t *slot = &(*thread)->stack[(*thread)->sp++];
+    slot->type = VM_VAL_FLOAT;
+#ifdef PAS_REAL64
+    slot->lib_obj.heap_ref = (uint32_t)bits;
+    slot->lib_obj.lib_idx = (uint32_t)((uint64_t)bits >> 32);
+#else
+    memcpy(&slot->number.real, &bits, sizeof bits);
+#endif
+}
+
+#ifdef PAS_REAL64
+/**
+ * @name 64-bit integers
+ *
+ * A value of `int64_t` or `uint64_t` travels on the VM stack as a FLOAT slot that holds its 64 bits, the way a 64-bit
+ * real does, and a memory cell holds the same bits (the cell is marked as CELL_REAL, which only means "all the bits of
+ * the cell"). Nothing converts the value on its way, so every bit pattern survives. An INT slot read as a 64-bit
+ * integer is sign-extended.
+ * @{
+ */
+/** @brief Pops a 64-bit integer. */
+static inline int64_t pas_pop_i64(vm_thread_t **thread) {
+    const vm_value_t *v = &(*thread)->stack[--(*thread)->sp];
+    return v->type == VM_VAL_FLOAT ? (int64_t)pas_slot_bits(v) : (int64_t)pas_slot_int(v);
+}
+
+/** @brief Pushes a 64-bit integer. */
+static inline void pas_push_i64(vm_thread_t **thread, int64_t v) {
+    pas_push_bits(thread, (pas_cell_t)v);
+}
+/** @} */
+#endif
+
 /** @brief Pushes the INT result of a service and returns from it. */
 #define PAS_RET_INT(thread, v)                                                                                         \
     do {                                                                                                               \

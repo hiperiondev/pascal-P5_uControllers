@@ -119,7 +119,7 @@ static void cput(pfile_t *f, pas_cell_t v, uint8_t tag) {
 // Pushes a file component: a real when its tag says so, an integer otherwise.
 static void push_celltag(vm_thread_t **thread, pas_cell_t v, uint8_t tag) {
     if (tag == CELL_REAL)
-        pas_push_real(thread, pas_cell_to_real(v));
+        pas_push_bits(thread, v);
     else
         pas_push_int(thread, (int32_t)v);
 }
@@ -366,7 +366,7 @@ static void file_call(vm_thread_t **thread, uint8_t fn, uint32_t arg) {
             if (!f)
                 return;
             if (v.type == VM_VAL_FLOAT) {
-                BUF(f) = pas_real_to_cell(pas_as_real(v));
+                BUF(f) = pas_slot_bits(&v);
                 BUFDEF(f) = CELL_REAL;
                 f->stale = 0;
             } else {
@@ -414,7 +414,7 @@ static void file_call(vm_thread_t **thread, uint8_t fn, uint32_t arg) {
             if (!f || !pas_file_need_mode(f, MODE_WRITE))
                 return;
             if (v.type == VM_VAL_FLOAT) {
-                cput(f, pas_real_to_cell(pas_as_real(v)), CELL_REAL);
+                cput(f, pas_slot_bits(&v), CELL_REAL);
             } else {
                 cput(f, pas_as_int(v), CELL_INT);
             }
