@@ -1,0 +1,9 @@
+ 2147483647
+ 2147483645
+ 2147395600
+     139022
+
+
+*** Runtime error [20]: Arithmetic overflow      
+optimizer_trap.pas:20: runtime error [P5-20]: Arithmetic overflow
+    20 |   y := x * x;

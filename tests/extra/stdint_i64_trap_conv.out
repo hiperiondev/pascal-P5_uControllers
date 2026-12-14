@@ -1,0 +1,6 @@
+          4000000000
+
+
+*** Runtime error [6]: Value out of range       
+stdint_i64_trap_conv.pas:6: runtime error [P5-3]: Value out of range
+     6 |   u := a;

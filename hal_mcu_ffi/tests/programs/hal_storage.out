@@ -1,0 +1,17 @@
+u32 4294967295
+i32 -42
+blob 8 raw data
+string 8 raw data
+erased key -8
+region 0 erase unit 4096 write unit 4 erased value 255 read only false
+region 2 read only 0  true
+flash raw data
+write protected -12
+dma copy A`
+async copy AP
+crc32 3421780262
+crc16 ccitt 10673
+crc16 modbus 19255
+crc8 maxim 161
+status TIMEOUT
+done

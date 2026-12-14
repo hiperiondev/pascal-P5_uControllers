@@ -35,11 +35,26 @@
 #include "pas_ext.h"
 #include "pas_rt.h"
 
-/** @brief Largest block of bytes that one call moves between the Pascal memory and the HAL. */
+/**
+ * @brief Largest block of bytes that one call moves between the Pascal memory and the HAL.
+ *
+ * Every adapter that moves a block keeps buffers of this size on the C stack, so a small target defines a smaller
+ * value (`-DHFI_BUF_MAX=<bytes>`).
+ */
+#ifndef HFI_BUF_MAX
 #define HFI_BUF_MAX 1024
+#endif
+_Static_assert(HFI_BUF_MAX >= 1, "HFI_BUF_MAX is at least one byte");
 
-/** @brief Longest string argument (names, namespaces, keys, host names, passwords). */
+/**
+ * @brief Longest string argument (names, namespaces, keys, host names, passwords), terminator not counted.
+ *
+ * A small target defines a smaller value (`-DHFI_STR_MAX=<characters>`).
+ */
+#ifndef HFI_STR_MAX
 #define HFI_STR_MAX 96
+#endif
+_Static_assert(HFI_STR_MAX >= 1, "HFI_STR_MAX is at least one character");
 
 /**
  * @name Critical sections
@@ -292,8 +307,14 @@ typedef struct {
     volatile uint32_t lost; /**< Entries dropped because the queue was full. */
 } hfi_queue_t;
 
-/** @brief Defines the storage and the queue structure of a static queue. */
+/**
+ * @brief Defines the storage and the queue structure of a static queue.
+ *
+ * One slot always stays empty to tell a full queue from an empty one, so a queue of `n` slots holds `n - 1` entries and
+ * `n` is at least 2.
+ */
 #define HFI_QUEUE(name, type, n)                                                                                       \
+    _Static_assert((n) >= 2, "a queue has at least two slots: it holds one entry less than it has slots");             \
     static type name##_slots[n];                                                                                       \
     static hfi_queue_t name = {(uint8_t *)name##_slots, sizeof(type), (n), 0, 0, 0}
 

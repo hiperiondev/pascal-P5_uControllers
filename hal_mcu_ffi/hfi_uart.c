@@ -34,6 +34,11 @@ HFI_FN(hal_uart_init) {
     HFI_I(rx);
     HFI_I(tx);
     HFI_I(port);
+    // an argument that does not fit the type of the HAL parameter is an error, not a wrapped value
+    if (port < 0 || port > UINT8_MAX || data_bits < 0 || data_bits > UINT8_MAX) {
+        hfi_ret(thread, HAL_ERR_INVALID_ARG);
+        return;
+    }
     hal_uart_config_t cfg = {.port = (uint8_t)port,
                              .tx_pin = (hal_pin_t)tx,
                              .rx_pin = (hal_pin_t)rx,
@@ -55,6 +60,11 @@ HFI_FN(hal_uart_init) {
 // function hal_uart_deinit(port: integer): integer
 HFI_FN(hal_uart_deinit) {
     HFI_I(port);
+    // an argument that does not fit the type of the HAL parameter is an error, not a wrapped value
+    if (port < 0 || port > UINT8_MAX) {
+        hfi_ret(thread, HAL_ERR_INVALID_ARG);
+        return;
+    }
     hfi_ret(thread, hal_uart_deinit((uint8_t)port));
 }
 
@@ -62,6 +72,11 @@ HFI_FN(hal_uart_deinit) {
 HFI_FN(hal_uart_set_baud) {
     HFI_U(baud);
     HFI_I(port);
+    // an argument that does not fit the type of the HAL parameter is an error, not a wrapped value
+    if (port < 0 || port > UINT8_MAX) {
+        hfi_ret(thread, HAL_ERR_INVALID_ARG);
+        return;
+    }
     hfi_ret(thread, hal_uart_set_baud((uint8_t)port, baud));
 }
 
@@ -71,6 +86,11 @@ HFI_FN(hal_uart_write) {
     HFI_I(n);
     HFI_I(data);
     HFI_I(port);
+    // an argument that does not fit the type of the HAL parameter is an error, not a wrapped value
+    if (port < 0 || port > UINT8_MAX) {
+        hfi_ret(thread, HAL_ERR_INVALID_ARG);
+        return;
+    }
     uint8_t buf[HFI_BUF_MAX];
     HFI_TRY(hfi_get_bytes(data, n, buf));
     hfi_ret(thread, hal_uart_write((uint8_t)port, buf, (size_t)n, timeout));
@@ -82,6 +102,11 @@ HFI_FN(hal_uart_write_nb) {
     HFI_I(n);
     HFI_I(data);
     HFI_I(port);
+    // an argument that does not fit the type of the HAL parameter is an error, not a wrapped value
+    if (port < 0 || port > UINT8_MAX) {
+        hfi_ret(thread, HAL_ERR_INVALID_ARG);
+        return;
+    }
     uint8_t buf[HFI_BUF_MAX];
     HFI_TRY(hfi_get_bytes(data, n, buf));
     size_t written = 0;
@@ -97,6 +122,11 @@ HFI_FN(hal_uart_read) {
     HFI_I(n);
     HFI_I(data);
     HFI_I(port);
+    // an argument that does not fit the type of the HAL parameter is an error, not a wrapped value
+    if (port < 0 || port > UINT8_MAX) {
+        hfi_ret(thread, HAL_ERR_INVALID_ARG);
+        return;
+    }
     if (n < 0 || n > HFI_BUF_MAX) {
         pas_trap(TRAP_RANGE);
         return;
@@ -113,6 +143,11 @@ HFI_FN(hal_uart_read) {
 HFI_FN(hal_uart_available) {
     HFI_I(count_addr);
     HFI_I(port);
+    // an argument that does not fit the type of the HAL parameter is an error, not a wrapped value
+    if (port < 0 || port > UINT8_MAX) {
+        hfi_ret(thread, HAL_ERR_INVALID_ARG);
+        return;
+    }
     size_t count = 0;
     hal_status_t st = hal_uart_available((uint8_t)port, &count);
     hfi_put_u32(count_addr, (uint32_t)count);
@@ -122,6 +157,11 @@ HFI_FN(hal_uart_available) {
 // function hal_uart_flush(port: integer): integer
 HFI_FN(hal_uart_flush) {
     HFI_I(port);
+    // an argument that does not fit the type of the HAL parameter is an error, not a wrapped value
+    if (port < 0 || port > UINT8_MAX) {
+        hfi_ret(thread, HAL_ERR_INVALID_ARG);
+        return;
+    }
     hfi_ret(thread, hal_uart_flush((uint8_t)port));
 }
 
@@ -129,12 +169,22 @@ HFI_FN(hal_uart_flush) {
 HFI_FN(hal_uart_tx_wait) {
     HFI_U(timeout);
     HFI_I(port);
+    // an argument that does not fit the type of the HAL parameter is an error, not a wrapped value
+    if (port < 0 || port > UINT8_MAX) {
+        hfi_ret(thread, HAL_ERR_INVALID_ARG);
+        return;
+    }
     hfi_ret(thread, hal_uart_tx_wait((uint8_t)port, timeout));
 }
 
 // function hal_uart_rx_clear(port: integer): integer
 HFI_FN(hal_uart_rx_clear) {
     HFI_I(port);
+    // an argument that does not fit the type of the HAL parameter is an error, not a wrapped value
+    if (port < 0 || port > UINT8_MAX) {
+        hfi_ret(thread, HAL_ERR_INVALID_ARG);
+        return;
+    }
     hfi_ret(thread, hal_uart_rx_clear((uint8_t)port));
 }
 
@@ -142,6 +192,11 @@ HFI_FN(hal_uart_rx_clear) {
 HFI_FN(hal_uart_get_errors) {
     HFI_I(flags_addr);
     HFI_I(port);
+    // an argument that does not fit the type of the HAL parameter is an error, not a wrapped value
+    if (port < 0 || port > UINT8_MAX) {
+        hfi_ret(thread, HAL_ERR_INVALID_ARG);
+        return;
+    }
     uint32_t flags = 0;
     hal_status_t st = hal_uart_get_errors((uint8_t)port, &flags);
     hfi_put_u32(flags_addr, flags);
@@ -151,6 +206,11 @@ HFI_FN(hal_uart_get_errors) {
 // function hal_uart_enable_events(port: integer): integer
 HFI_FN(hal_uart_enable_events) {
     HFI_I(port);
+    // an argument that does not fit the type of the HAL parameter is an error, not a wrapped value
+    if (port < 0 || port > UINT8_MAX) {
+        hfi_ret(thread, HAL_ERR_INVALID_ARG);
+        return;
+    }
     if (port < 0 || port >= UART_MAX) {
         hfi_ret(thread, HAL_ERR_INVALID_ARG);
         return;
@@ -162,6 +222,11 @@ HFI_FN(hal_uart_enable_events) {
 // function hal_uart_disable_events(port: integer): integer
 HFI_FN(hal_uart_disable_events) {
     HFI_I(port);
+    // an argument that does not fit the type of the HAL parameter is an error, not a wrapped value
+    if (port < 0 || port > UINT8_MAX) {
+        hfi_ret(thread, HAL_ERR_INVALID_ARG);
+        return;
+    }
     hfi_ret(thread, hal_uart_set_callback((uint8_t)port, NULL, NULL));
 }
 
@@ -179,6 +244,11 @@ HFI_FN(hal_uart_events) {
 HFI_FN(hal_uart_send_break) {
     HFI_U(duration);
     HFI_I(port);
+    // an argument that does not fit the type of the HAL parameter is an error, not a wrapped value
+    if (port < 0 || port > UINT8_MAX) {
+        hfi_ret(thread, HAL_ERR_INVALID_ARG);
+        return;
+    }
     hfi_ret(thread, hal_uart_send_break((uint8_t)port, duration));
 }
 
@@ -187,6 +257,11 @@ HFI_FN(hal_uart_putc) {
     HFI_U(timeout);
     HFI_I(c);
     HFI_I(port);
+    // an argument that does not fit the type of the HAL parameter is an error, not a wrapped value
+    if (port < 0 || port > UINT8_MAX || c < 0 || c > UINT8_MAX) {
+        hfi_ret(thread, HAL_ERR_INVALID_ARG);
+        return;
+    }
     hfi_ret(thread, hal_uart_putc((uint8_t)port, (uint8_t)c, timeout));
 }
 
@@ -195,6 +270,11 @@ HFI_FN(hal_uart_getc) {
     HFI_U(timeout);
     HFI_I(c_addr);
     HFI_I(port);
+    // an argument that does not fit the type of the HAL parameter is an error, not a wrapped value
+    if (port < 0 || port > UINT8_MAX) {
+        hfi_ret(thread, HAL_ERR_INVALID_ARG);
+        return;
+    }
     uint8_t c = 0;
     hal_status_t st = hal_uart_getc((uint8_t)port, &c, timeout);
     hfi_put_u32(c_addr, c);

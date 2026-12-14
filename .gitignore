@@ -9,7 +9,6 @@
 
 # Linker output
 *.ilk
-*.map
 *.exp
 
 # Precompiled Headers
@@ -28,9 +27,9 @@
 *.so.*
 *.dylib
 
-# Executables
+# Executables (`a.out` only: the expected outputs of the tests are `tests/**/*.out`)
 *.exe
-*.out
+a.out
 *.app
 *.i*86
 *.x86_64
@@ -53,3 +52,8 @@ dkms.conf
 
 # debug information files
 *.dwo
+
+# Build products and Python caches
+/build/
+__pycache__/
+*.pyc

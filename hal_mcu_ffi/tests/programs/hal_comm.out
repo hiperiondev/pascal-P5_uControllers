@@ -1,0 +1,10 @@
+frame id 291 flags 0 dlc 4 data 16 64
+rx count 1
+state 0 pending 1
+i2s written 16
+cdc connected  true
+cdc available 4
+cdc read 4 32
+spp connected  true
+spp echo 2 ok
+done

@@ -1,14 +1,14 @@
-# _run_test: an interactive Pascal program on the dummy HAL port
+# run_test: an interactive Pascal program on the dummy HAL port
 
 A real test of the whole chain of the project, with a small game: **Guess the number**.
 
 ```
-guess.pas --p5c--> build/_run_test/guess.bin + .map (+ .asm) --runvm_hal--> console (UART 0 of the HAL, dummy port, Linux)
+guess.pas --p5c--> build/run_test/guess.bin + .map (+ .asm) --runvm_hal--> console (UART 0 of the HAL, dummy port, Linux)
 ```
 
 1. `guess.pas` is ISO 7185 Pascal. It reaches the hardware only through the HAL (`hal_mcu_ffi`).
-2. The Pascal compiler `p5c` compiles it to an image: `build/_run_test/guess.bin` (bytecode of the stack VM)
-   and `build/_run_test/guess.map` (debug map).
+2. The Pascal compiler `p5c` compiles it to an image: `build/run_test/guess.bin` (bytecode of the stack VM)
+   and `build/run_test/guess.map` (debug map).
 3. The runner `runvm_hal` (the stack VM, the Pascal runtime, the HAL adapter and the dummy port) **loads the image from
    the file** and runs it. The program talks to you through the standard input and output of the runner, which the dummy
    port wires to UART 0.
@@ -17,12 +17,12 @@ Nothing of `stack_vm/` is changed.
 
 ## Quick start
 
-From the root of the project (or with `make -C _run_test` from anywhere):
+From the root of the project (or with `make -C run_test` from anywhere):
 
 ```sh
-make -C _run_test           # builds the runner and compiles guess.pas
-make -C _run_test run       # plays the game on the console
-make -C _run_test test      # plays it with a script and checks the answers
+make -C run_test           # builds the runner and compiles guess.pas
+make -C run_test run       # plays the game on the console
+make -C run_test test      # plays it with a script and checks the answers
 ```
 
 Requirements: `gcc`, `make`, `python3` (3.8 or later) and a POSIX host (Linux).
@@ -77,7 +77,7 @@ adapter. The runner is built once; it does not depend on the Pascal program.
 ### 2. Compile the Pascal program
 
 ```sh
-python3 -m p5c _run_test/guess.pas -I hal_mcu_ffi/include -o build/_run_test/guess
+python3 -m p5c run_test/guess.pas -I hal_mcu_ffi/include -o build/run_test/guess
 ```
 
 `-I hal_mcu_ffi/include` is where `{$include 'hal_const.inc'}` and `{$include 'hal_uart.inc'}` (the declarations of the
@@ -85,10 +85,10 @@ HAL routines) are found. The compiler must run from the root of the project, and
 
 | File | Content |
 |------|---------|
-| `build/_run_test/guess.bin` | the program image: bytecode, tables, strings and the services of the runtime that it needs |
-| `build/_run_test/guess.map` | maps the code to the lines of `guess.pas`, for the messages of run-time errors |
-| `build/_run_test/guess.asm` | the same code as VM mnemonics, with the lines of `guess.pas` quoted (see `docs/compiler.md`, "Assembly output") |
-| `build/_run_test/guess.report.json` | the minimum stack of the VM and the groups of services that the program uses |
+| `build/run_test/guess.bin` | the program image: bytecode, tables, strings and the services of the runtime that it needs |
+| `build/run_test/guess.map` | maps the code to the lines of `guess.pas`, for the messages of run-time errors |
+| `build/run_test/guess.asm` | the same code as VM mnemonics, with the lines of `guess.pas` quoted (see `docs/compiler.md`, "Assembly output") |
+| `build/run_test/guess.report.json` | the minimum stack of the VM and the groups of services that the program uses |
 
 At the end of the compilation `p5c` prints the minimum `VM_THREAD_STACK_SIZE`, `VM_THREAD_MAX_CALL_DEPTH` and
 `PAS_MEM_CELLS`; the default of the runner is far above them.
@@ -96,9 +96,9 @@ At the end of the compilation `p5c` prints the minimum `VM_THREAD_STACK_SIZE`, `
 ### 3. Load and run the image
 
 ```sh
-mkdir -p build/_run_test/data
-HAL_DUMMY_UART0=stdio HAL_DUMMY_RESET=exit HAL_DUMMY_DIR=build/_run_test/data \
-    build/hal_mcu_ffi/runvm_hal --plain build/_run_test/guess.bin build/_run_test/guess.map
+mkdir -p build/run_test/data
+HAL_DUMMY_UART0=stdio HAL_DUMMY_RESET=exit HAL_DUMMY_DIR=build/run_test/data \
+    build/hal_mcu_ffi/runvm_hal --plain build/run_test/guess.bin build/run_test/guess.map
 ```
 
 `--plain` leaves the output of the program as it is (no banner of the runner). The map is optional. The environment
@@ -107,17 +107,17 @@ variables are those of the dummy port:
 | Variable | Value here | Meaning |
 |----------|------------|---------|
 | `HAL_DUMMY_UART0` | `stdio` | UART 0 is the standard input and output (the default of port 0) |
-| `HAL_DUMMY_DIR` | `build/_run_test/data` | where the NVM keeps the best score |
+| `HAL_DUMMY_DIR` | `build/run_test/data` | where the NVM keeps the best score |
 | `HAL_DUMMY_RESET` | `exit` | a reset of the program ends the process |
 | `HAL_DUMMY_TRACE` | `gpio` (optional) | prints every GPIO action on the standard error output |
 
-To watch the LED, run `make -C _run_test trace`, or add `HAL_DUMMY_TRACE=gpio` to the command above: each line of the
+To watch the LED, run `make -C run_test trace`, or add `HAL_DUMMY_TRACE=gpio` to the command above: each line of the
 form `pin 2 <- 1` is the LED turning on.
 
 ### 4. The automatic test
 
 ```sh
-make -C _run_test test
+make -C run_test test
 ```
 
 `play_test.py` starts the runner as a child process, reads its console, answers like a player and checks the text.
@@ -141,7 +141,7 @@ passes.
 | `make trace` | plays, and prints the LED (GPIO) trace on the standard error output |
 | `make test` | runs the automatic test |
 | `make runner` / `make compile` | only step 1 / only step 2 |
-| `make clean` | removes `build/_run_test/` (the compiled program and the saved best score) |
+| `make clean` | removes `build/run_test/` (the compiled program and the saved best score) |
 | `make PY=python3.12 ...` | chooses the Python that runs `p5c` and the test |
 | `make RUNNER_MAKE_ARGS="..." ...` | arguments for `hal_mcu_ffi/Makefile` |
 | `make BUILD_ROOT=dir ...` | uses `dir` instead of `build/` in the root of the project (for the runner too) |
@@ -171,4 +171,4 @@ passes.
 | `Makefile` | builds the runner, compiles the program, runs it and tests it |
 | `play_test.py` | the automatic player |
 | `README.md` | this file |
-| (`build/_run_test/` in the root of the project) | created by `make`: `guess.bin`, `guess.map`, `guess.asm`, `guess.report.json` and `data/`; nothing is written in this directory |
+| (`build/run_test/` in the root of the project) | created by `make`: `guess.bin`, `guess.map`, `guess.asm`, `guess.report.json` and `data/`; nothing is written in this directory |

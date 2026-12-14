@@ -67,6 +67,11 @@ HFI_FN(hal_net_connect) {
     HFI_I(port);
     HFI_I(addr);
     HFI_I(handle);
+    // an argument that does not fit the type of the HAL parameter is an error, not a wrapped value
+    if (port < 0 || port > UINT16_MAX) {
+        hfi_ret(thread, HAL_ERR_INVALID_ARG);
+        return;
+    }
     hal_net_socket_t *s = sock_of(handle);
     hfi_ret(thread, s == NULL ? HAL_ERR_INVALID_ARG : hal_net_connect(s, hfi_ip_unpack(addr), (uint16_t)port, timeout));
 }
@@ -75,6 +80,11 @@ HFI_FN(hal_net_connect) {
 HFI_FN(hal_net_bind) {
     HFI_I(port);
     HFI_I(handle);
+    // an argument that does not fit the type of the HAL parameter is an error, not a wrapped value
+    if (port < 0 || port > UINT16_MAX) {
+        hfi_ret(thread, HAL_ERR_INVALID_ARG);
+        return;
+    }
     hal_net_socket_t *s = sock_of(handle);
     hfi_ret(thread, s == NULL ? HAL_ERR_INVALID_ARG : hal_net_bind(s, (uint16_t)port));
 }
@@ -83,6 +93,11 @@ HFI_FN(hal_net_bind) {
 HFI_FN(hal_net_listen) {
     HFI_I(backlog);
     HFI_I(handle);
+    // an argument that does not fit the type of the HAL parameter is an error, not a wrapped value
+    if (backlog < 0 || backlog > UINT8_MAX) {
+        hfi_ret(thread, HAL_ERR_INVALID_ARG);
+        return;
+    }
     hal_net_socket_t *s = sock_of(handle);
     hfi_ret(thread, s == NULL ? HAL_ERR_INVALID_ARG : hal_net_listen(s, (uint8_t)backlog));
 }
@@ -141,6 +156,11 @@ HFI_FN(hal_net_sendto) {
     HFI_I(n);
     HFI_I(data);
     HFI_I(handle);
+    // an argument that does not fit the type of the HAL parameter is an error, not a wrapped value
+    if (port < 0 || port > UINT16_MAX) {
+        hfi_ret(thread, HAL_ERR_INVALID_ARG);
+        return;
+    }
     hal_net_socket_t *s = sock_of(handle);
     uint8_t buf[HFI_BUF_MAX];
     HFI_TRY(hfi_get_bytes(data, n, buf));

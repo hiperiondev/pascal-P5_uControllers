@@ -104,6 +104,11 @@ HFI_FN(hal_irq_clear_pending) {
 HFI_FN(hal_irq_set_priority) {
     HFI_I(priority);
     HFI_U(irq);
+    // an argument that does not fit the type of the HAL parameter is an error, not a wrapped value
+    if (priority < 0 || priority > UINT8_MAX) {
+        hfi_ret(thread, HAL_ERR_INVALID_ARG);
+        return;
+    }
     hfi_ret(thread, hal_irq_set_priority(irq, (uint8_t)priority));
 }
 

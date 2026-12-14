@@ -37,6 +37,11 @@ HFI_FN(hal_i2c_init) {
     HFI_I(scl);
     HFI_I(sda);
     HFI_I(port);
+    // an argument that does not fit the type of the HAL parameter is an error, not a wrapped value
+    if (port < 0 || port > UINT8_MAX) {
+        hfi_ret(thread, HAL_ERR_INVALID_ARG);
+        return;
+    }
     hal_i2c_config_t cfg = {.port = (uint8_t)port,
                             .sda_pin = (hal_pin_t)sda,
                             .scl_pin = (hal_pin_t)scl,
@@ -48,6 +53,11 @@ HFI_FN(hal_i2c_init) {
 // function hal_i2c_deinit(port: integer): integer
 HFI_FN(hal_i2c_deinit) {
     HFI_I(port);
+    // an argument that does not fit the type of the HAL parameter is an error, not a wrapped value
+    if (port < 0 || port > UINT8_MAX) {
+        hfi_ret(thread, HAL_ERR_INVALID_ARG);
+        return;
+    }
     hfi_ret(thread, hal_i2c_deinit((uint8_t)port));
 }
 
@@ -58,6 +68,11 @@ HFI_FN(hal_i2c_write) {
     HFI_I(data);
     HFI_I(addr);
     HFI_I(port);
+    // an argument that does not fit the type of the HAL parameter is an error, not a wrapped value
+    if (port < 0 || port > UINT8_MAX || addr < 0 || addr > UINT8_MAX) {
+        hfi_ret(thread, HAL_ERR_INVALID_ARG);
+        return;
+    }
     uint8_t buf[HFI_BUF_MAX];
     HFI_TRY(hfi_get_bytes(data, n, buf));
     hfi_ret(thread, hal_i2c_write((uint8_t)port, (uint8_t)addr, buf, (size_t)n, timeout));
@@ -70,6 +85,11 @@ HFI_FN(hal_i2c_read) {
     HFI_I(data);
     HFI_I(addr);
     HFI_I(port);
+    // an argument that does not fit the type of the HAL parameter is an error, not a wrapped value
+    if (port < 0 || port > UINT8_MAX || addr < 0 || addr > UINT8_MAX) {
+        hfi_ret(thread, HAL_ERR_INVALID_ARG);
+        return;
+    }
     if (n < 0 || n > HFI_BUF_MAX) {
         pas_trap(TRAP_RANGE);
         return;
@@ -90,6 +110,11 @@ HFI_FN(hal_i2c_write_read) {
     HFI_I(tx);
     HFI_I(addr);
     HFI_I(port);
+    // an argument that does not fit the type of the HAL parameter is an error, not a wrapped value
+    if (port < 0 || port > UINT8_MAX || addr < 0 || addr > UINT8_MAX) {
+        hfi_ret(thread, HAL_ERR_INVALID_ARG);
+        return;
+    }
     if (rx_n < 0 || rx_n > HFI_BUF_MAX) {
         pas_trap(TRAP_RANGE);
         return;
@@ -106,12 +131,22 @@ HFI_FN(hal_i2c_probe) {
     HFI_U(timeout);
     HFI_I(addr);
     HFI_I(port);
+    // an argument that does not fit the type of the HAL parameter is an error, not a wrapped value
+    if (port < 0 || port > UINT8_MAX || addr < 0 || addr > UINT8_MAX) {
+        hfi_ret(thread, HAL_ERR_INVALID_ARG);
+        return;
+    }
     hfi_ret(thread, hal_i2c_probe((uint8_t)port, (uint8_t)addr, timeout));
 }
 
 // function hal_i2c_recover(port: integer): integer
 HFI_FN(hal_i2c_recover) {
     HFI_I(port);
+    // an argument that does not fit the type of the HAL parameter is an error, not a wrapped value
+    if (port < 0 || port > UINT8_MAX) {
+        hfi_ret(thread, HAL_ERR_INVALID_ARG);
+        return;
+    }
     hfi_ret(thread, hal_i2c_recover((uint8_t)port));
 }
 
@@ -122,6 +157,11 @@ HFI_FN(hal_i2c_scan) {
     HFI_I(max);
     HFI_I(found);
     HFI_I(port);
+    // an argument that does not fit the type of the HAL parameter is an error, not a wrapped value
+    if (port < 0 || port > UINT8_MAX) {
+        hfi_ret(thread, HAL_ERR_INVALID_ARG);
+        return;
+    }
     if (max < 0 || max > HFI_BUF_MAX) {
         pas_trap(TRAP_RANGE);
         return;
@@ -143,6 +183,11 @@ HFI_FN(hal_i2c_slave_init) {
     HFI_I(scl);
     HFI_I(sda);
     HFI_I(port);
+    // an argument that does not fit the type of the HAL parameter is an error, not a wrapped value
+    if (port < 0 || port > UINT8_MAX || address < 0 || address > UINT8_MAX) {
+        hfi_ret(thread, HAL_ERR_INVALID_ARG);
+        return;
+    }
     if (port < 0 || port >= I2C_MAX) {
         hfi_ret(thread, HAL_ERR_INVALID_ARG);
         return;
@@ -169,6 +214,11 @@ HFI_FN(hal_i2c_slave_init) {
 // function hal_i2c_slave_deinit(port: integer): integer
 HFI_FN(hal_i2c_slave_deinit) {
     HFI_I(port);
+    // an argument that does not fit the type of the HAL parameter is an error, not a wrapped value
+    if (port < 0 || port > UINT8_MAX) {
+        hfi_ret(thread, HAL_ERR_INVALID_ARG);
+        return;
+    }
     hfi_ret(thread, hal_i2c_slave_deinit((uint8_t)port));
 }
 
@@ -194,6 +244,11 @@ HFI_FN(hal_i2c_slave_set_reply) {
     HFI_I(n);
     HFI_I(data);
     HFI_I(port);
+    // an argument that does not fit the type of the HAL parameter is an error, not a wrapped value
+    if (n < 0 || n > UINT16_MAX) {
+        hfi_ret(thread, HAL_ERR_INVALID_ARG);
+        return;
+    }
     if (port < 0 || port >= I2C_MAX) {
         hfi_ret(thread, HAL_ERR_INVALID_ARG);
         return;
@@ -215,6 +270,11 @@ HFI_FN(hal_i2c_read_reg) {
     HFI_I(reg);
     HFI_I(addr);
     HFI_I(port);
+    // an argument that does not fit the type of the HAL parameter is an error, not a wrapped value
+    if (port < 0 || port > UINT8_MAX || addr < 0 || addr > UINT8_MAX || reg < 0 || reg > UINT8_MAX) {
+        hfi_ret(thread, HAL_ERR_INVALID_ARG);
+        return;
+    }
     if (n < 0 || n > HFI_BUF_MAX) {
         pas_trap(TRAP_RANGE);
         return;
@@ -232,6 +292,12 @@ HFI_FN(hal_i2c_write_reg8) {
     HFI_I(reg);
     HFI_I(addr);
     HFI_I(port);
+    // an argument that does not fit the type of the HAL parameter is an error, not a wrapped value
+    if (port < 0 || port > UINT8_MAX || addr < 0 || addr > UINT8_MAX || reg < 0 || reg > UINT8_MAX || value < 0 ||
+        value > UINT8_MAX) {
+        hfi_ret(thread, HAL_ERR_INVALID_ARG);
+        return;
+    }
     hfi_ret(thread, hal_i2c_write_reg8((uint8_t)port, (uint8_t)addr, (uint8_t)reg, (uint8_t)value, timeout));
 }
 

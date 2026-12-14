@@ -81,6 +81,11 @@ HFI_FN(hal_onewire_read_bit) {
 HFI_FN(hal_onewire_write_byte) {
     HFI_I(value);
     HFI_I(handle);
+    // an argument that does not fit the type of the HAL parameter is an error, not a wrapped value
+    if (value < 0 || value > UINT8_MAX) {
+        hfi_ret(thread, HAL_ERR_INVALID_ARG);
+        return;
+    }
     hal_onewire_t *ow = ow_of(handle);
     hfi_ret(thread, ow == NULL ? HAL_ERR_INVALID_ARG : hal_onewire_write_byte(ow, (uint8_t)value));
 }

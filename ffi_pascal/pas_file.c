@@ -82,6 +82,8 @@ int pas_file_peek(pfile_t *f) {
         int c = fgetc(f->stream);
         if (c == EOF)
             return -1;
+        // the bytes already consumed are not needed again: the buffer restarts, so it holds only the lookahead
+        f->tlen = f->tpos = 0;
         if (f->tlen == f->tcap) {
             f->tcap = f->tcap ? f->tcap * 2 : 256;
             f->tb = pas_xrealloc(f->tb, f->tcap);
@@ -152,8 +154,9 @@ static void host_close(pfile_t *f) {
     f->dirty = 0;
 }
 
-// Opens the host file of a bound file for reading (`reset`) or writing (`rewrite`).
-static void host_open(pfile_t *f, int reading) {
+// Opens the host file of a bound file for reading (`reset`) or writing (`rewrite`). A text file that cannot be created
+// for writing raises TRAP_EXTERNAL and the function returns 0; a file that cannot be read reads as an empty file.
+static int host_open(pfile_t *f, int reading) {
     if (f->text) {
         if (f->stream)
             fclose(f->stream);
@@ -161,14 +164,18 @@ static void host_open(pfile_t *f, int reading) {
         free(f->tb);
         f->tb = NULL;
         f->tlen = f->tcap = f->tpos = 0;
-        return;
+        if (!f->stream && !reading) {
+            pas_trap(TRAP_EXTERNAL);
+            return 0;
+        }
+        return 1;
     }
     if (!reading)
-        return;
+        return 1;
     f->clen = f->cpos = 0;
     FILE *h = fopen(f->host, "rb");
     if (!h)
-        return;
+        return 1;
     uint8_t rec[1 + PAS_CELL_BYTES];
     while (fread(rec, 1, sizeof rec, h) == sizeof rec) {
         pas_ucell_t v = 0;
@@ -177,6 +184,7 @@ static void host_open(pfile_t *f, int reading) {
         cput(f, (pas_cell_t)v, rec[0]);
     }
     fclose(h);
+    return 1;
 }
 
 // Makes the buffer variable of a typed file in read mode hold the component at the read position; it is
@@ -211,17 +219,44 @@ static void file_call(vm_thread_t **thread, uint8_t fn, uint32_t arg) {
             int32_t a = pas_pop_int(thread);
             if (!pas_valid(a))
                 return;
-            if (g_nfiles >= MAX_FILES) {
-                pas_trap(TRAP_HEAP);
-                return;
+            // A file object whose variable cell is no longer held by the frame that created it belongs to a routine
+            // that has returned: its entry is released and taken again. The table therefore holds as many entries as
+            // the active routines have file variables, not one for every call.
+            int slot = 0;
+            for (int i = 3; i < g_nfiles && slot == 0; i++)
+                if (!g_files[i].used || pas_frame_serial_of((uint32_t)g_files[i].owner) != g_files[i].serial)
+                    slot = i;
+            if (slot == 0) {
+                if (g_nfiles >= MAX_FILES) {
+                    pas_trap(TRAP_HEAP);
+                    return;
+                }
+                slot = g_nfiles++;
             }
-            pfile_t *f = &g_files[g_nfiles];
+            pfile_t *f = &g_files[slot];
+            uint32_t cells = arg > 1 ? arg : 1;
+            uint32_t bufcell = f->used && (uint32_t)f->bufsize == cells ? f->bufcell : 0;
+            if (f->used) {
+                host_close(f);
+                free(f->host);
+                free(f->tb);
+                free(f->cb);
+                free(f->cd);
+            }
             memset(f, 0, sizeof *f);
             f->used = 1;
-            f->bufcell = pas_arena_alloc(arg > 1 ? arg : 1);
+            f->owner = a;
+            f->serial = pas_frame_serial_of((uint32_t)a);
+            f->bufsize = (int)cells;
+            f->bufcell = bufcell ? bufcell : pas_arena_alloc(cells);
+            if (f->bufcell == 0) {
+                f->used = 0;
+                return;
+            }
+            memset(&pas_def[f->bufcell], CELL_UNDEF, cells);
             f->text = arg == 0;
             f->esize = (int)arg;
-            pas_mem[a] = g_nfiles++;
+            pas_mem[a] = slot;
             pas_def[a] = CELL_INT;
             return;
         }
@@ -272,8 +307,8 @@ static void file_call(vm_thread_t **thread, uint8_t fn, uint32_t arg) {
             } else {
                 f->mode = MODE_WRITE;
                 f->opened_once = 1;
-                if (f->host)
-                    host_open(f, 0);
+                if (f->host && !host_open(f, 0))
+                    return;
                 f->tlen = f->clen = 0;
                 f->tpos = f->cpos = 0;
                 f->dirty = f->host != NULL;

@@ -1,0 +1,186 @@
+v 0 not 4294967295 count 0
+  n 0 shl 0 shr 0 sar 0 rol 0 ror 0
+  bit 0 test false set 1 clear 0 toggle 1
+  field 0 8 extract 0 insert 165 255
+  n 1 shl 0 shr 0 sar 0 rol 0 ror 0
+  bit 1 test false set 2 clear 0 toggle 2
+  field 4 4 extract 0 insert 80 240
+  n 4 shl 0 shr 0 sar 0 rol 0 ror 0
+  bit 4 test false set 16 clear 0 toggle 16
+  field 28 4 extract 0 insert 1342177280 4026531840
+  n 31 shl 0 shr 0 sar 0 rol 0 ror 0
+  bit 31 test false set 2147483648 clear 0 toggle 2147483648
+  field 28 8 extract 0 insert 1342177280 4026531840
+  n 32 shl 0 shr 0 sar 0 rol 0 ror 0
+  bit 32 test false set 0 clear 0 toggle 0
+  field 31 1 extract 0 insert 2147483648 2147483648
+  n 33 shl 0 shr 0 sar 0 rol 0 ror 0
+  bit 33 test false set 0 clear 0 toggle 0
+  field 0 32 extract 0 insert 165 4294967295
+  n 4294967295 shl 0 shr 0 sar 0 rol 0 ror 0
+  bit 4294967295 test false set 0 clear 0 toggle 0
+  field 5 0 extract 0 insert 0 0
+  n 100 shl 0 shr 0 sar 0 rol 0 ror 0
+  bit 100 test false set 0 clear 0 toggle 0
+  field 32 4 extract 0 insert 0 0
+v 1 not 4294967294 count 1
+  n 0 shl 1 shr 1 sar 1 rol 1 ror 1
+  bit 0 test  true set 1 clear 0 toggle 0
+  field 0 8 extract 1 insert 165 255
+  n 1 shl 2 shr 0 sar 0 rol 2 ror 2147483648
+  bit 1 test false set 3 clear 1 toggle 3
+  field 4 4 extract 0 insert 81 241
+  n 4 shl 16 shr 0 sar 0 rol 16 ror 268435456
+  bit 4 test false set 17 clear 1 toggle 17
+  field 28 4 extract 0 insert 1342177281 4026531841
+  n 31 shl 2147483648 shr 0 sar 0 rol 2147483648 ror 2
+  bit 31 test false set 2147483649 clear 1 toggle 2147483649
+  field 28 8 extract 0 insert 1342177281 4026531841
+  n 32 shl 0 shr 0 sar 0 rol 1 ror 1
+  bit 32 test false set 1 clear 1 toggle 1
+  field 31 1 extract 0 insert 2147483649 2147483649
+  n 33 shl 0 shr 0 sar 0 rol 2 ror 2147483648
+  bit 33 test false set 1 clear 1 toggle 1
+  field 0 32 extract 1 insert 165 4294967295
+  n 4294967295 shl 0 shr 0 sar 0 rol 2147483648 ror 2
+  bit 4294967295 test false set 1 clear 1 toggle 1
+  field 5 0 extract 0 insert 1 1
+  n 100 shl 0 shr 0 sar 0 rol 16 ror 268435456
+  bit 100 test false set 1 clear 1 toggle 1
+  field 32 4 extract 0 insert 1 1
+v 4294967295 not 0 count 32
+  n 0 shl 4294967295 shr 4294967295 sar 4294967295 rol 4294967295 ror 4294967295
+  bit 0 test  true set 4294967295 clear 4294967294 toggle 4294967294
+  field 0 8 extract 255 insert 4294967205 4294967295
+  n 1 shl 4294967294 shr 2147483647 sar 4294967295 rol 4294967295 ror 4294967295
+  bit 1 test  true set 4294967295 clear 4294967293 toggle 4294967293
+  field 4 4 extract 15 insert 4294967135 4294967295
+  n 4 shl 4294967280 shr 268435455 sar 4294967295 rol 4294967295 ror 4294967295
+  bit 4 test  true set 4294967295 clear 4294967279 toggle 4294967279
+  field 28 4 extract 15 insert 1610612735 4294967295
+  n 31 shl 2147483648 shr 1 sar 4294967295 rol 4294967295 ror 4294967295
+  bit 31 test  true set 4294967295 clear 2147483647 toggle 2147483647
+  field 28 8 extract 15 insert 1610612735 4294967295
+  n 32 shl 0 shr 0 sar 4294967295 rol 4294967295 ror 4294967295
+  bit 32 test false set 4294967295 clear 4294967295 toggle 4294967295
+  field 31 1 extract 1 insert 4294967295 4294967295
+  n 33 shl 0 shr 0 sar 4294967295 rol 4294967295 ror 4294967295
+  bit 33 test false set 4294967295 clear 4294967295 toggle 4294967295
+  field 0 32 extract 4294967295 insert 165 4294967295
+  n 4294967295 shl 0 shr 0 sar 4294967295 rol 4294967295 ror 4294967295
+  bit 4294967295 test false set 4294967295 clear 4294967295 toggle 4294967295
+  field 5 0 extract 0 insert 4294967295 4294967295
+  n 100 shl 0 shr 0 sar 4294967295 rol 4294967295 ror 4294967295
+  bit 100 test false set 4294967295 clear 4294967295 toggle 4294967295
+  field 32 4 extract 0 insert 4294967295 4294967295
+v 305419896 not 3989547399 count 13
+  n 0 shl 305419896 shr 305419896 sar 305419896 rol 305419896 ror 305419896
+  bit 0 test false set 305419897 clear 305419896 toggle 305419897
+  field 0 8 extract 120 insert 305419941 305420031
+  n 1 shl 610839792 shr 152709948 sar 152709948 rol 610839792 ror 152709948
+  bit 1 test false set 305419898 clear 305419896 toggle 305419898
+  field 4 4 extract 7 insert 305419864 305420024
+  n 4 shl 591751040 shr 19088743 sar 19088743 rol 591751041 ror 2166572391
+  bit 4 test  true set 305419896 clear 305419880 toggle 305419880
+  field 28 4 extract 1 insert 1379161720 4063516280
+  n 31 shl 0 shr 0 sar 0 rol 152709948 ror 610839792
+  bit 31 test false set 2452903544 clear 305419896 toggle 2452903544
+  field 28 8 extract 1 insert 1379161720 4063516280
+  n 32 shl 0 shr 0 sar 0 rol 305419896 ror 305419896
+  bit 32 test false set 305419896 clear 305419896 toggle 305419896
+  field 31 1 extract 0 insert 2452903544 2452903544
+  n 33 shl 0 shr 0 sar 0 rol 610839792 ror 152709948
+  bit 33 test false set 305419896 clear 305419896 toggle 305419896
+  field 0 32 extract 305419896 insert 165 4294967295
+  n 4294967295 shl 0 shr 0 sar 0 rol 152709948 ror 610839792
+  bit 4294967295 test false set 305419896 clear 305419896 toggle 305419896
+  field 5 0 extract 0 insert 305419896 305419896
+  n 100 shl 0 shr 0 sar 0 rol 591751041 ror 2166572391
+  bit 100 test false set 305419896 clear 305419896 toggle 305419896
+  field 32 4 extract 0 insert 305419896 305419896
+v 2147483649 not 2147483646 count 2
+  n 0 shl 2147483649 shr 2147483649 sar 2147483649 rol 2147483649 ror 2147483649
+  bit 0 test  true set 2147483649 clear 2147483648 toggle 2147483648
+  field 0 8 extract 1 insert 2147483813 2147483903
+  n 1 shl 2 shr 1073741824 sar 3221225472 rol 3 ror 3221225472
+  bit 1 test false set 2147483651 clear 2147483649 toggle 2147483651
+  field 4 4 extract 0 insert 2147483729 2147483889
+  n 4 shl 16 shr 134217728 sar 4160749568 rol 24 ror 402653184
+  bit 4 test false set 2147483665 clear 2147483649 toggle 2147483665
+  field 28 4 extract 8 insert 1342177281 4026531841
+  n 31 shl 2147483648 shr 1 sar 4294967295 rol 3221225472 ror 3
+  bit 31 test  true set 2147483649 clear 1 toggle 1
+  field 28 8 extract 8 insert 1342177281 4026531841
+  n 32 shl 0 shr 0 sar 4294967295 rol 2147483649 ror 2147483649
+  bit 32 test false set 2147483649 clear 2147483649 toggle 2147483649
+  field 31 1 extract 1 insert 2147483649 2147483649
+  n 33 shl 0 shr 0 sar 4294967295 rol 3 ror 3221225472
+  bit 33 test false set 2147483649 clear 2147483649 toggle 2147483649
+  field 0 32 extract 2147483649 insert 165 4294967295
+  n 4294967295 shl 0 shr 0 sar 4294967295 rol 3221225472 ror 3
+  bit 4294967295 test false set 2147483649 clear 2147483649 toggle 2147483649
+  field 5 0 extract 0 insert 2147483649 2147483649
+  n 100 shl 0 shr 0 sar 4294967295 rol 24 ror 402653184
+  bit 100 test false set 2147483649 clear 2147483649 toggle 2147483649
+  field 32 4 extract 0 insert 2147483649 2147483649
+v 1431655765 not 2863311530 count 16
+  n 0 shl 1431655765 shr 1431655765 sar 1431655765 rol 1431655765 ror 1431655765
+  bit 0 test  true set 1431655765 clear 1431655764 toggle 1431655764
+  field 0 8 extract 85 insert 1431655845 1431655935
+  n 1 shl 2863311530 shr 715827882 sar 715827882 rol 2863311530 ror 2863311530
+  bit 1 test false set 1431655767 clear 1431655765 toggle 1431655767
+  field 4 4 extract 5 insert 1431655765 1431655925
+  n 4 shl 1431655760 shr 89478485 sar 89478485 rol 1431655765 ror 1431655765
+  bit 4 test  true set 1431655765 clear 1431655749 toggle 1431655749
+  field 28 4 extract 5 insert 1431655765 4116010325
+  n 31 shl 2147483648 shr 0 sar 0 rol 2863311530 ror 2863311530
+  bit 31 test false set 3579139413 clear 1431655765 toggle 3579139413
+  field 28 8 extract 5 insert 1431655765 4116010325
+  n 32 shl 0 shr 0 sar 0 rol 1431655765 ror 1431655765
+  bit 32 test false set 1431655765 clear 1431655765 toggle 1431655765
+  field 31 1 extract 0 insert 3579139413 3579139413
+  n 33 shl 0 shr 0 sar 0 rol 2863311530 ror 2863311530
+  bit 33 test false set 1431655765 clear 1431655765 toggle 1431655765
+  field 0 32 extract 1431655765 insert 165 4294967295
+  n 4294967295 shl 0 shr 0 sar 0 rol 2863311530 ror 2863311530
+  bit 4294967295 test false set 1431655765 clear 1431655765 toggle 1431655765
+  field 5 0 extract 0 insert 1431655765 1431655765
+  n 100 shl 0 shr 0 sar 0 rol 1431655765 ror 1431655765
+  bit 100 test false set 1431655765 clear 1431655765 toggle 1431655765
+  field 32 4 extract 0 insert 1431655765 1431655765
+and 0 or 0 xor 0
+and 0 or 1 xor 1
+and 0 or 4294967295 xor 4294967295
+and 0 or 305419896 xor 305419896
+and 0 or 2147483649 xor 2147483649
+and 0 or 1431655765 xor 1431655765
+and 0 or 1 xor 1
+and 1 or 1 xor 0
+and 1 or 4294967295 xor 4294967294
+and 0 or 305419897 xor 305419897
+and 1 or 2147483649 xor 2147483648
+and 1 or 1431655765 xor 1431655764
+and 0 or 4294967295 xor 4294967295
+and 1 or 4294967295 xor 4294967294
+and 4294967295 or 4294967295 xor 0
+and 305419896 or 4294967295 xor 3989547399
+and 2147483649 or 4294967295 xor 2147483646
+and 1431655765 or 4294967295 xor 2863311530
+and 0 or 305419896 xor 305419896
+and 0 or 305419897 xor 305419897
+and 305419896 or 4294967295 xor 3989547399
+and 305419896 or 305419896 xor 0
+and 0 or 2452903545 xor 2452903545
+and 269767760 or 1467307901 xor 1197540141
+and 0 or 2147483649 xor 2147483649
+and 1 or 2147483649 xor 2147483648
+and 2147483649 or 4294967295 xor 2147483646
+and 0 or 2452903545 xor 2452903545
+and 2147483649 or 2147483649 xor 0
+and 1 or 3579139413 xor 3579139412
+and 0 or 1431655765 xor 1431655765
+and 1 or 1431655765 xor 1431655764
+and 1431655765 or 4294967295 xor 2863311530
+and 269767760 or 1467307901 xor 1197540141
+and 1 or 3579139413 xor 3579139412
+and 1431655765 or 1431655765 xor 0

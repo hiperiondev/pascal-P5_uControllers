@@ -29,12 +29,14 @@ typedef struct {
     uint32_t base;
     uint32_t prev_fp;
     uint32_t prev_sp;
+    uint32_t serial; // number of the activation: no two frames of one run have the same one
 } frame_rec_t;
 
 // The frame records and the return records are as many as the VM allows nested calls, so a runner built for a
 // small VM_THREAD_MAX_CALL_DEPTH (see `make -C runtime CALL_DEPTH=...`) keeps small tables.
 #define MAX_FRAMES VM_THREAD_MAX_CALL_DEPTH
 static frame_rec_t g_frames[MAX_FRAMES];
+static uint32_t g_frame_serial = 0; // serial of the last frame that was entered (the main frame is 0)
 
 // One record of the return stack: where a routine returns to and the VM stack of its caller.
 typedef struct {
@@ -295,8 +297,18 @@ static void frame_enter(uint32_t f) {
     g_frames[g_nframes].base = f;
     g_frames[g_nframes].prev_fp = g_fp;
     g_frames[g_nframes].prev_sp = f;
+    g_frames[g_nframes].serial = ++g_frame_serial;
     g_nframes++;
     g_fp = f;
+}
+
+uint32_t pas_frame_serial_of(uint32_t cell) {
+    if (g_nframes == 0 || cell < g_frames[0].base || cell >= g_sp)
+        return PAS_NO_FRAME;
+    uint32_t i = g_nframes;
+    while (i > 1 && g_frames[i - 1].base > cell)
+        i--;
+    return g_frames[i - 1].serial;
 }
 
 // Releases the current frame of the runtime (not the one of the VM).
@@ -449,6 +461,8 @@ int ffi_pascal_init(const ffi_pascal_image_t *image, FILE *in, FILE *out) {
     g_frames[0].base = g_sp;
     g_frames[0].prev_fp = 0;
     g_frames[0].prev_sp = g_sp;
+    g_frames[0].serial = 0;
+    g_frame_serial = 0;
     g_nframes = 1;
     pas_mem[g_sp] = 0;
     pas_def[g_sp] = CELL_INT;
@@ -608,7 +622,9 @@ static void service(vm_thread_t **thread, uint8_t fn, uint32_t arg) {
                 pas_trap(TRAP_TAGALLOC);
                 return;
             }
-            if (src + (int32_t)arg > (int32_t)PAS_MEM_CELLS || dst + (int32_t)arg > (int32_t)PAS_MEM_CELLS)
+            // the last cell of both ranges is checked too: a range that leaves the memory is an invalid address
+            if (arg > 1 &&
+                (!pas_valid((int32_t)((int64_t)src + arg - 1)) || !pas_valid((int32_t)((int64_t)dst + arg - 1))))
                 return;
             memmove(&pas_mem[dst], &pas_mem[src], arg * sizeof pas_mem[0]);
             memmove(&pas_def[dst], &pas_def[src], arg);
@@ -641,7 +657,7 @@ static void service(vm_thread_t **thread, uint8_t fn, uint32_t arg) {
             const int32_t *t = pas_table(arg);
             int32_t src = pas_pop_int(thread);
             int32_t f = pas_top_int(thread);
-            if (pas_valid(src)) {
+            if (pas_valid(src) && (t[1] <= 1 || pas_valid((int32_t)((int64_t)src + t[1] - 1)))) {
                 memmove(&pas_mem[f + t[0]], &pas_mem[src], (size_t)t[1] * sizeof pas_mem[0]);
                 memmove(&pas_def[f + t[0]], &pas_def[src], (size_t)t[1]);
             }

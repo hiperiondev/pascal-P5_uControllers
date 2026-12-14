@@ -1,0 +1,5 @@
+
+
+*** Runtime error [9]: Real argument to large   
+real_overflow_trap.pas:9: runtime error [P5-19]: Real argument to large
+     9 |     x := x * 10.0;

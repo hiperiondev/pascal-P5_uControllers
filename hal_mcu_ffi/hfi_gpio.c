@@ -139,6 +139,11 @@ HFI_FN(hal_gpio_write_port) {
     HFI_U(value);
     HFI_U(mask);
     HFI_I(port);
+    // an argument that does not fit the type of the HAL parameter is an error, not a wrapped value
+    if (port < 0 || port > UINT8_MAX) {
+        hfi_ret(thread, HAL_ERR_INVALID_ARG);
+        return;
+    }
     hfi_ret(thread, hal_gpio_write_port((uint8_t)port, mask, value));
 }
 
@@ -146,6 +151,11 @@ HFI_FN(hal_gpio_write_port) {
 HFI_FN(hal_gpio_read_port) {
     HFI_I(value_addr);
     HFI_I(port);
+    // an argument that does not fit the type of the HAL parameter is an error, not a wrapped value
+    if (port < 0 || port > UINT8_MAX) {
+        hfi_ret(thread, HAL_ERR_INVALID_ARG);
+        return;
+    }
     uint32_t value = 0;
     hal_status_t st = hal_gpio_read_port((uint8_t)port, &value);
     hfi_put_u32(value_addr, value);

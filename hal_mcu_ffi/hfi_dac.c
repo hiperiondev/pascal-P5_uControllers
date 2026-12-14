@@ -8,6 +8,11 @@
 HFI_FN(hal_dac_init) {
     HFI_I(bits);
     HFI_I(channel);
+    // an argument that does not fit the type of the HAL parameter is an error, not a wrapped value
+    if (channel < 0 || channel > UINT8_MAX || bits < 0 || bits > UINT8_MAX) {
+        hfi_ret(thread, HAL_ERR_INVALID_ARG);
+        return;
+    }
     hfi_ret(thread, hal_dac_init((uint8_t)channel, (uint8_t)bits));
 }
 
@@ -15,12 +20,22 @@ HFI_FN(hal_dac_init) {
 HFI_FN(hal_dac_write) {
     HFI_U(value);
     HFI_I(channel);
+    // an argument that does not fit the type of the HAL parameter is an error, not a wrapped value
+    if (channel < 0 || channel > UINT8_MAX) {
+        hfi_ret(thread, HAL_ERR_INVALID_ARG);
+        return;
+    }
     hfi_ret(thread, hal_dac_write((uint8_t)channel, value));
 }
 
 // function hal_dac_deinit(channel: integer): integer
 HFI_FN(hal_dac_deinit) {
     HFI_I(channel);
+    // an argument that does not fit the type of the HAL parameter is an error, not a wrapped value
+    if (channel < 0 || channel > UINT8_MAX) {
+        hfi_ret(thread, HAL_ERR_INVALID_ARG);
+        return;
+    }
     hfi_ret(thread, hal_dac_deinit((uint8_t)channel));
 }
 

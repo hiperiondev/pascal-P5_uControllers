@@ -401,7 +401,7 @@ of every compilation (`-q` silences it; the same figures are in `BASE.report.jso
 | `VM_THREAD_STACK_SIZE >= n` | Slots of the VM value stack | `make -C runtime STACK_SIZE=<n>` |
 | `VM_THREAD_MAX_CALL_DEPTH >= n` | Call frames | `make -C runtime CALL_DEPTH=<n>` |
 | `PAS_MEM_CELLS >= n` | Cells of Pascal memory occupied by the frames | `make -C runtime MEM_CELLS=<n>` (or `MEM_LOG2=<n>` for a power of two) |
-| `PAS_MAX_FILES >= n` | Entries of the table of file objects (3 + one per file variable of the main program) | `make -C runtime MAX_FILES=<n>` |
+| `PAS_MAX_FILES >= n` | Entries of the table of file objects (3 + one per file variable of the main program and of the active routines) | `make -C runtime MAX_FILES=<n>` |
 | `Program image: N bytes` | The **flash** the program takes | — |
 
 <p align="center"><img src="images/memory_cell_en.png" alt="A memory cell: 4-byte value plus 1 defined byte (5 bytes), or 8 plus 1 (9 bytes) with --real64" width="640"></p>
@@ -445,7 +445,12 @@ build/runtime/runvm64 build/program.bin build/program.map
 
 - The image header records the width; `runvm` and `runvm64` **refuse an image of the other width**.
 - With 32-bit reals the largest real constant is `3.4028235e38` (a larger one is error 203) and a real has about seven
-  significant digits.
+  significant digits. `write` of a 32-bit real without a fixed format writes the shortest decimal text that reads back
+  as the same value, followed by zeros (`0.1` is `1.0000000000000e-01`); the fixed format `x:w:f` writes the exact value
+  of the float.
+- A real operation (`+ - * /`, `sqr`, `exp`) whose result is not finite stops the program with "Real argument to large".
+  `trunc` and `round` return `-maxint..maxint`: a real that rounds to -2147483648 is out of range, as for the integer
+  operations.
 - Typed files store a tag byte plus 4 bytes per cell (8 with `--real64`), so a typed file of one width cannot be read by
   a program of the other.
 - Integer arithmetic is 32-bit in both modes, with overflow detected. The same holds for `uint32`, whose value is the
@@ -468,7 +473,7 @@ header and `runvm` binds only those groups.
 | `real` | the type `real`: `trunc`, `round`, `/`, real constants, `+ - *` and comparisons of reals, `abs` and `sqr` of a real, a `uint32` or a 64-bit integer converted to real |
 | `arith` | `abs` and `sqr` of an integer, `odd`, arithmetic and comparison of `uint32`, the 64-bit integer types |
 | `ordinal` | `chr`, `succ`, `pred` (with range checks) |
-| `heap` | `new`, `dispose` (with reuse of disposed blocks and variant-tag checks) |
+| `heap` | `new`, `dispose` (disposed blocks are merged and reused, with variant-tag checks) |
 | `pack` | `pack`, `unpack` |
 | `file` | `reset`, `rewrite`, `get`, `put`, `eof`, the buffer variable `f^`, typed files, standard files |
 | `text` | `read`, `readln`, `write`, `writeln` (integers, `uint32`, 64-bit integers, characters, booleans, strings), `page`, `eoln` |
@@ -737,17 +742,17 @@ The adapter only includes `hal_mcu.h` and nothing of any port, so **a new port n
 
 ## 15. Interactive demo: *Guess the number*
 
-`_run_test/` holds a real test of the whole chain: a console game in Pascal that uses **only the HAL** — UART 0 as the
+`run_test/` holds a real test of the whole chain: a console game in Pascal that uses **only the HAL** — UART 0 as the
 console, the RNG for the secret number, the millisecond clock, a GPIO pin as an LED and the NVM to keep the best score
 between runs.
 
 <p align="center"><img src="images/guess_flow_en.png" alt="guess.pas is compiled by p5c to guess.bin, which runvm_hal loads and runs on the console" width="900"></p>
 
 ```sh
-make -C _run_test           # builds the runner and compiles guess.pas
-make -C _run_test run       # play on the console
-make -C _run_test trace     # play and print the LED (GPIO) trace
-make -C _run_test test      # an automatic player finds the number by bisection and checks every answer
+make -C run_test           # builds the runner and compiles guess.pas
+make -C run_test run       # play on the console
+make -C run_test trace     # play and print the LED (GPIO) trace
+make -C run_test test      # an automatic player finds the number by bisection and checks every answer
 ```
 
 ```
@@ -762,7 +767,7 @@ Try 3/7> 30
 Correct! It was 30.
 ```
 
-See [`_run_test/README.md`](_run_test/README.md) for the step-by-step procedure.
+See [`run_test/README.md`](run_test/README.md) for the step-by-step procedure.
 
 ---
 
@@ -783,7 +788,7 @@ See [`_run_test/README.md`](_run_test/README.md) for the step-by-step procedure.
 | `make -C hal_mcu/port/example check` | The example port compiles (with `-Werror`) and defines every function of the contract |
 | `make -C hal_mcu_ffi test` | Every HAL group from Pascal, in 32-bit and 64-bit builds |
 | `make -C hal_mcu_ffi check-inc` / `check-ports` | Committed include files are current; the adapter links with the dummy and example ports |
-| `make -C _run_test test` | The interactive game, played by a script |
+| `make -C run_test test` | The interactive game, played by a script |
 
 The reference programs of the Pascal-P5 distribution (`basics`, `drystone`, `fbench`, `hello`, `match`, `pascals`,
 `prime`, `qsort`, `roman`, `startrek`) give the same output as their reference files, and the reference compiler
@@ -802,7 +807,7 @@ The reference programs of the Pascal-P5 distribution (`basics`, `drystone`, `fbe
 | `include/` | Include files with declarations of host functions (`demo.inc`, `strs.inc`, `vmreal.inc`) |
 | `hal_mcu/` | `hal_mcu.h` (the HAL contract), its configuration template and the ports (`port/dummy`, `port/example`) |
 | `hal_mcu_ffi/` | The HAL as `external` routines of Pascal: one module per hardware group, include files, tests |
-| `_run_test/` | The interactive *Guess the number* game on the dummy port |
+| `run_test/` | The interactive *Guess the number* game on the dummy port |
 | `standard_tests/` | The ISO 7185 standard suite (valid programs with `.cmp`/`.inp`; invalid programs with `.ecp`) |
 | `tests/` | Test harnesses, benchmarks (`bench/`), regression programs (`extra/`), stack-sizing programs (`stack/`) |
 | `docs/` | Technical documentation (see below) |
@@ -844,7 +849,7 @@ The reference programs of the Pascal-P5 distribution (`basics`, `drystone`, `fbe
 - Pascal data lives in runtime memory (a cell takes 5 bytes), because the VM has only 128 globals and no overflow checks.
   The VM is used for control flow only.
 - ISO 7185 has no strings of variable length and `p5c` has no conformant arrays; fixed-size `packed array of char` is
-  used instead (see the game in `_run_test/`).
+  used instead (see the game in `run_test/`).
 
 The complete list, with the reasons, is in [`docs/testing.md`](docs/testing.md).
 

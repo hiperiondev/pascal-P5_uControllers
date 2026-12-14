@@ -39,9 +39,9 @@ group refuses the programs that need it. It runs `gcc` several times (about a mi
 procedural-parameter recursion, arguments of external routines that wait on the stack), builds the runner with exactly the `VM_THREAD_STACK_SIZE` and
 `VM_THREAD_MAX_CALL_DEPTH` (and the `PAS_MEM_CELLS` of the Pascal memory, plus the heap that `runvm --stats` measures on the
 reference run) that the compiler reports, checks that the output is the reference output, and checks that a
-runner with a smaller stack, call depth or memory stops with `Stack overflow`. The runner is also built with the `PAS_MAX_FILES` that the compiler reports (`tests/stack/files.pas` declares files), and a table with one entry less must end with `Heap exhausted`. It runs `gcc` several times.
+runner with a smaller stack, call depth or memory stops with `Stack overflow`. The runner is also built with the `PAS_MAX_FILES` that the compiler reports (`tests/stack/files.pas` declares files), and a table with one entry less must end with `Heap exhausted` (`files_local` and `files_rec` declare file variables in routines: the figure is the file variables of the active routines, and a recursive routine adds its entries at every nested call). It runs `gcc` several times.
 
-`python3 tests/extra.py [--real64]` runs `tests/extra/*.pas` (among them `frame_reuse`: many loops, cases and typed files in one routine, which share the temporary cells of the frame, and `case_default`: the `otherwise`/`default` clause of `case`; `stdint*` (the types of `<stdint.h>`; the cases named `*_i64*` use the 64-bit types and run only with `--real64`), `uint32`, with the traps of its overflow, subtraction below zero, conversion and division by zero in `uint32_trap_*`, and `const_expr`: constant expressions in `const`, subranges, `case` labels and variants) and compares their output with the `.out` files (with
+`python3 tests/extra.py [--real64]` runs `tests/extra/*.pas` (among them `frame_reuse`: many loops, cases and typed files in one routine, which share the temporary cells of the frame, and `case_default`: the `otherwise`/`default` clause of `case`; `heap_reuse` (disposed blocks of different sizes are merged and split), `file_release` (a routine with a local file called far more often than the file table has entries), `real_overflow_trap` (a real result that is not finite) and `trunc_minint_trap` (`trunc` of -2147483648.0); `stdint*` (the types of `<stdint.h>`; the cases named `*_i64*` use the 64-bit types and run only with `--real64`), `uint32`, with the traps of its overflow, subtraction below zero, conversion and division by zero in `uint32_trap_*`, and `const_expr`: constant expressions in `const`, subranges, `case` labels and variants) and compares their output with the `.out` files (with
 `--real64`, a case whose output depends on the width of the reals is compared with its `.out64` file instead):
 files of records and sets, reals, the precision of a real in each width (`real_width`), the limits of the 32-bit integers
 (`int32_limits`), overlaid variants, deep recursion, `goto` out of a `with`,
@@ -130,17 +130,18 @@ See `docs/hal_ports.md`.
 runner with only two groups) and runs `hal_mcu_ffi/tests/run_tests.py`. It compiles each program of
 `hal_mcu_ffi/tests/programs/` with p5c, runs it on the matching runner and compares its output with the `.out` file; the
 two programs that must end with a run-time error also compare the error with their `.err` file.
-`python3 hal_mcu_ffi/tests/run_tests.py --update` rewrites the expected files. `make -C hal_mcu_ffi check-inc` checks that
+`hal_argcheck` calls routines with ports, buses, channels and addresses that do not fit a byte and checks that each one is
+`hal_err_invalid_arg`. `python3 hal_mcu_ffi/tests/run_tests.py --update` rewrites the expected files. `make -C hal_mcu_ffi check-inc` checks that
 the committed include files are what the runner emits, and `make -C hal_mcu_ffi check-ports` links the runner with the
 dummy port and with the example port. See `docs/hal_ffi.md`.
 
 ## Interactive program on the dummy port
 
-`_run_test/` holds a console game in Pascal (`guess.pas`) that uses the HAL only: UART 0 as the console, the RNG, the
-millisecond clock, a GPIO pin and the NVM. `make -C _run_test` builds the runner of `hal_mcu_ffi/` and compiles the game
-with p5c to `build/_run_test/guess.bin`; `make -C _run_test run` loads that file with `runvm_hal` and plays on the
-terminal, and `make -C _run_test test` runs `_run_test/play_test.py`, which plays the game through the standard input and
-output of the runner and checks the answers. See `_run_test/README.md`.
+`run_test/` holds a console game in Pascal (`guess.pas`) that uses the HAL only: UART 0 as the console, the RNG, the
+millisecond clock, a GPIO pin and the NVM. `make -C run_test` builds the runner of `hal_mcu_ffi/` and compiles the game
+with p5c to `build/run_test/guess.bin`; `make -C run_test run` loads that file with `runvm_hal` and plays on the
+terminal, and `make -C run_test test` runs `run_test/play_test.py`, which plays the game through the standard input and
+output of the runner and checks the answers. See `run_test/README.md`.
 
 ## Style
 

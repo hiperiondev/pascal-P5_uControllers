@@ -1,0 +1,13 @@
+ 2147483647-2147483647
+          0
+-2147483647
+ 2147483647
+ 2147395600
+ 2147395600
+ 2147483646
+ 2147483647
+
+
+*** Runtime error [28]: Arithmetic overflow      
+int32_limits.pas:28: runtime error [P5-20]: Arithmetic overflow
+    28 |    c := sqr(c);

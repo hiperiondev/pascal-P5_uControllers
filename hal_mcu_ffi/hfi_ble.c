@@ -131,6 +131,11 @@ HFI_FN(hal_ble_deinit) {
 HFI_FN(hal_ble_svc_begin) {
     HFI_I(svc_a);
     HFI_I(uuid);
+    // an argument that does not fit the type of the HAL parameter is an error, not a wrapped value
+    if (uuid < 0 || uuid > UINT16_MAX) {
+        hfi_ret(thread, HAL_ERR_INVALID_ARG);
+        return;
+    }
     hfi_ret(thread, begin_service(hal_ble_uuid16((uint16_t)uuid), svc_a, thread));
 }
 
@@ -150,6 +155,11 @@ HFI_FN(hal_ble_svc_char) {
     HFI_I(max_len);
     HFI_I(props);
     HFI_I(uuid);
+    // an argument that does not fit the type of the HAL parameter is an error, not a wrapped value
+    if (uuid < 0 || uuid > UINT16_MAX) {
+        hfi_ret(thread, HAL_ERR_INVALID_ARG);
+        return;
+    }
     hfi_ret(thread, add_char(hal_ble_uuid16((uint16_t)uuid), props, max_len));
 }
 
@@ -198,6 +208,11 @@ HFI_FN(hal_ble_start_advertising) {
     HFI_U(interval);
     HFI_I(name_n);
     HFI_I(name_a);
+    // an argument that does not fit the type of the HAL parameter is an error, not a wrapped value
+    if (manuf_n < 0 || manuf_n > UINT8_MAX) {
+        hfi_ret(thread, HAL_ERR_INVALID_ARG);
+        return;
+    }
     if (manuf_n < 0 || manuf_n > HAL_BLE_ADV_DATA_MAX) {
         pas_trap(TRAP_RANGE);
         return;
@@ -222,6 +237,11 @@ HFI_FN(hal_ble_notify) {
     HFI_I(n);
     HFI_I(data);
     HFI_I(handle);
+    // an argument that does not fit the type of the HAL parameter is an error, not a wrapped value
+    if (handle < 0 || handle > UINT16_MAX) {
+        hfi_ret(thread, HAL_ERR_INVALID_ARG);
+        return;
+    }
     uint8_t buf[HFI_BUF_MAX];
     HFI_TRY(hfi_get_bytes(data, n, buf));
     hfi_ret(thread, hal_ble_notify((uint16_t)handle, buf, (size_t)n));

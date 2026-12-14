@@ -1,12 +1,14 @@
 // grp_heap.c
 // Group `heap`: dynamic variables. `new` and `dispose`, with and without the constants that select a variant. The
-// group keeps the disposed blocks, which a later `new` of the same size reuses, and the records that were allocated
-// with explicit variant tags, so that the checks of ISO 7185 on them can be made.
+// group keeps the disposed blocks, which a later `new` reuses (adjacent blocks merge and a block that is larger than
+// the request is split), and the records that were allocated with explicit variant tags, so that the checks of ISO 7185
+// on them can be made.
 #include "pas_rt.h"
 
 #if PAS_WITH_HEAP
 
-// Disposed blocks, reused when a block of the same size is requested.
+// Disposed blocks. The size cell of a block is the cell before its first cell; a block together with its size cell
+// takes `size + 1` cells of the arena.
 typedef struct {
     uint32_t addr;
     uint32_t size;
@@ -25,21 +27,66 @@ pas_tagblk_t *pas_tagblk_of(uint32_t addr) {
     return NULL;
 }
 
+// Removes the entry `i` of the list of disposed blocks.
+static void free_remove(uint32_t i) {
+    g_free[i] = g_free[--g_nfree];
+}
+
 uint32_t pas_heap_alloc(uint32_t size) {
+    // best fit: the smallest disposed block that holds the request
+    uint32_t best = g_nfree;
     for (uint32_t i = 0; i < g_nfree; i++) {
-        if (g_free[i].size == size) {
-            uint32_t a = g_free[i].addr;
-            g_free[i] = g_free[--g_nfree];
-            memset(&pas_def[a], CELL_UNDEF, size);
-            pas_def[a - 1] = 1;
-            return a;
+        if (g_free[i].size >= size && (best == g_nfree || g_free[i].size < g_free[best].size)) {
+            best = i;
+            if (g_free[i].size == size)
+                break;
         }
     }
-    return pas_arena_alloc(size);
+    if (best == g_nfree)
+        return pas_arena_alloc(size);
+    uint32_t a = g_free[best].addr;
+    uint32_t have = g_free[best].size;
+    free_remove(best);
+    // the rest of a larger block (at least a size cell and one cell) stays free
+    if (have >= size + 2) {
+        uint32_t rest = a + size + 1;
+        uint32_t rest_size = have - size - 1;
+        pas_mem[rest - 1] = (int32_t)rest_size;
+        pas_def[rest - 1] = 1;
+        pas_mem[a - 1] = (int32_t)size;
+        if (g_nfree == g_capfree) {
+            g_capfree = g_capfree ? g_capfree * 2 : 64;
+            g_free = pas_xrealloc(g_free, g_capfree * sizeof *g_free);
+        }
+        g_free[g_nfree].addr = rest;
+        g_free[g_nfree].size = rest_size;
+        g_nfree++;
+    }
+    memset(&pas_def[a], CELL_UNDEF, size);
+    pas_def[a - 1] = 1;
+    return a;
 }
 
 static void heap_free(uint32_t addr) {
     uint32_t size = (uint32_t)pas_mem[addr - 1];
+    // merge the block with the disposed blocks that touch it
+    for (uint32_t i = 0; i < g_nfree;) {
+        if (g_free[i].addr + g_free[i].size + 1 == addr) {
+            // the disposed block ends where this one starts
+            size += g_free[i].size + 1;
+            addr = g_free[i].addr;
+            free_remove(i);
+            i = 0;
+        } else if (addr + size + 1 == g_free[i].addr) {
+            // the disposed block starts where this one ends
+            size += g_free[i].size + 1;
+            free_remove(i);
+            i = 0;
+        } else {
+            i++;
+        }
+    }
+    pas_mem[addr - 1] = (int32_t)size;
     memset(&pas_def[addr], CELL_DEAD, size);
     if (g_nfree == g_capfree) {
         g_capfree = g_capfree ? g_capfree * 2 : 64;
@@ -53,11 +100,15 @@ static void heap_free(uint32_t addr) {
 static void heap_init(FILE *in, FILE *out) {
     (void)in;
     (void)out;
+    for (uint32_t i = 0; i < g_ntagblks; i++)
+        free(g_tagblks[i].tags);
     g_nfree = 0;
     g_ntagblks = 0;
 }
 
 static void heap_shutdown(void) {
+    for (uint32_t i = 0; i < g_ntagblks; i++)
+        free(g_tagblks[i].tags);
     free(g_free);
     free(g_tagblks);
     g_free = NULL;
@@ -81,7 +132,8 @@ static void heap_call(vm_thread_t **thread, uint8_t fn, uint32_t arg) {
                 }
                 pas_tagblk_t *tb = &g_tagblks[g_ntagblks++];
                 tb->addr = a;
-                tb->ntags = t[1] < 16 ? t[1] : 16;
+                tb->ntags = t[1];
+                tb->tags = pas_xrealloc(NULL, (size_t)t[1] * sizeof *tb->tags);
                 for (int i = 0; i < tb->ntags; i++) {
                     tb->tags[i] = t[4 + 3 * i];
                     if (t[2 + 3 * i] >= 0) {
@@ -127,8 +179,10 @@ static void heap_call(vm_thread_t **thread, uint8_t fn, uint32_t arg) {
                     pas_trap(TRAP_TAGMISMATCH);
                     return;
                 }
-            if (tb)
+            if (tb) {
+                free(tb->tags);
                 *tb = g_tagblks[--g_ntagblks];
+            }
             heap_free((uint32_t)a);
             return;
         }

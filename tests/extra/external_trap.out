@@ -1,0 +1,6 @@
+x=8
+
+
+*** Runtime error [12]: External routine error   
+external_trap.pas:12: runtime error [P5-36]: External routine error
+    12 |   fail;

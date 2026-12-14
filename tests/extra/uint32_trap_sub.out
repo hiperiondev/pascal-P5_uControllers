@@ -1,0 +1,6 @@
+          2
+
+
+*** Runtime error [8]: Arithmetic overflow      
+uint32_trap_sub.pas:8: runtime error [P5-20]: Arithmetic overflow
+     8 |   writeln(a - b);

@@ -102,6 +102,11 @@ HFI_FN(hal_system_get_wake_source) {
 HFI_FN(hal_system_retained_get) {
     HFI_I(addr);
     HFI_I(index);
+    // an argument that does not fit the type of the HAL parameter is an error, not a wrapped value
+    if (index < 0 || index > UINT8_MAX) {
+        hfi_ret(thread, HAL_ERR_INVALID_ARG);
+        return;
+    }
     uint32_t v = 0;
     hal_status_t st = hal_system_retained_get((uint8_t)index, &v);
     hfi_put_u32(addr, v);
@@ -112,6 +117,11 @@ HFI_FN(hal_system_retained_get) {
 HFI_FN(hal_system_retained_set) {
     HFI_U(value);
     HFI_I(index);
+    // an argument that does not fit the type of the HAL parameter is an error, not a wrapped value
+    if (index < 0 || index > UINT8_MAX) {
+        hfi_ret(thread, HAL_ERR_INVALID_ARG);
+        return;
+    }
     hfi_ret(thread, hal_system_retained_set((uint8_t)index, value));
 }
 
@@ -136,6 +146,11 @@ HFI_FN(hal_crc16_ccitt_update) {
     HFI_I(n);
     HFI_I(data);
     HFI_I(crc);
+    // an argument that does not fit the type of the HAL parameter is an error, not a wrapped value
+    if (crc < 0 || crc > UINT16_MAX) {
+        hfi_ret(thread, HAL_ERR_INVALID_ARG);
+        return;
+    }
     uint8_t buf[HFI_BUF_MAX];
     HFI_TRY(hfi_get_bytes(data, n, buf));
     pas_push_int(thread, hal_crc16_ccitt_update((uint16_t)crc, buf, (size_t)n));
@@ -146,6 +161,11 @@ HFI_FN(hal_crc16_modbus_update) {
     HFI_I(n);
     HFI_I(data);
     HFI_I(crc);
+    // an argument that does not fit the type of the HAL parameter is an error, not a wrapped value
+    if (crc < 0 || crc > UINT16_MAX) {
+        hfi_ret(thread, HAL_ERR_INVALID_ARG);
+        return;
+    }
     uint8_t buf[HFI_BUF_MAX];
     HFI_TRY(hfi_get_bytes(data, n, buf));
     pas_push_int(thread, hal_crc16_modbus_update((uint16_t)crc, buf, (size_t)n));
@@ -157,6 +177,11 @@ HFI_FN(hal_crc8_update) {
     HFI_I(n);
     HFI_I(data);
     HFI_I(crc);
+    // an argument that does not fit the type of the HAL parameter is an error, not a wrapped value
+    if (crc < 0 || crc > UINT8_MAX || poly < 0 || poly > UINT8_MAX) {
+        hfi_ret(thread, HAL_ERR_INVALID_ARG);
+        return;
+    }
     uint8_t buf[HFI_BUF_MAX];
     HFI_TRY(hfi_get_bytes(data, n, buf));
     pas_push_int(thread, hal_crc8_update((uint8_t)crc, buf, (size_t)n, (uint8_t)poly));
@@ -167,6 +192,11 @@ HFI_FN(hal_crc8_maxim_update) {
     HFI_I(n);
     HFI_I(data);
     HFI_I(crc);
+    // an argument that does not fit the type of the HAL parameter is an error, not a wrapped value
+    if (crc < 0 || crc > UINT8_MAX) {
+        hfi_ret(thread, HAL_ERR_INVALID_ARG);
+        return;
+    }
     uint8_t buf[HFI_BUF_MAX];
     HFI_TRY(hfi_get_bytes(data, n, buf));
     pas_push_int(thread, hal_crc8_maxim_update((uint8_t)crc, buf, (size_t)n));

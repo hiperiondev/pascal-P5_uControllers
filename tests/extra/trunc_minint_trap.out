@@ -1,0 +1,5 @@
+
+
+*** Runtime error [7]: Real argument to large   
+trunc_minint_trap.pas:7: runtime error [P5-19]: Real argument to large
+     7 |   writeln(trunc(x - 1.0));

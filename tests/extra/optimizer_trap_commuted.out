@@ -1,0 +1,6 @@
+ 2147483647
+
+
+*** Runtime error [9]: Arithmetic overflow      
+optimizer_trap_commuted.pas:9: runtime error [P5-20]: Arithmetic overflow
+     9 |   y := 2 + x;

@@ -22,7 +22,7 @@ static void math_call(vm_thread_t **thread, uint8_t fn, uint32_t arg) {
         case FFI_COS:
             PAS_RET_REAL(thread, cos(pas_pop_real(thread)));
         case FFI_EXP:
-            PAS_RET_REAL(thread, exp(pas_pop_real(thread)));
+            PAS_RET_REAL(thread, pas_real_checked(exp(pas_pop_real(thread))));
         case FFI_LN: {
             pas_real_t r = pas_pop_real(thread);
             if (r <= 0) {

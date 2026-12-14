@@ -23,6 +23,11 @@ HFI_FN(hal_adc_init) {
     HFI_U(full_scale);
     HFI_I(bits);
     HFI_I(pin);
+    // an argument that does not fit the type of the HAL parameter is an error, not a wrapped value
+    if (bits < 0 || bits > UINT8_MAX) {
+        hfi_ret(thread, HAL_ERR_INVALID_ARG);
+        return;
+    }
     pas_ext_put_int(handle_addr, 0);
     int i = hfi_slot_alloc(g_used, ADC_MAX);
     if (i < 0) {
@@ -95,6 +100,11 @@ HFI_FN(hal_adc_read_avg) {
     HFI_I(raw_addr);
     HFI_I(samples);
     HFI_I(handle);
+    // an argument that does not fit the type of the HAL parameter is an error, not a wrapped value
+    if (samples < 0 || samples > UINT16_MAX) {
+        hfi_ret(thread, HAL_ERR_INVALID_ARG);
+        return;
+    }
     hal_adc_t *a = adc_of(handle);
     uint32_t raw = 0;
     hal_status_t st = a == NULL ? HAL_ERR_INVALID_ARG : hal_adc_read_avg(a, (uint16_t)samples, &raw);

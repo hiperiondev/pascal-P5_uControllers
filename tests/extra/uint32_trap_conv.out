@@ -1,0 +1,6 @@
+ 2147483647
+
+
+*** Runtime error [9]: Value out of range       
+uint32_trap_conv.pas:9: runtime error [P5-3]: Value out of range
+     9 |   i := a;

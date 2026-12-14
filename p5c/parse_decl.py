@@ -582,6 +582,7 @@ class DeclParser(ParserBase):
             self.error(8)
         elt = self.typ(fsys)
         cur = elt
+        too_large = False
         for ix in reversed(dims):
             a = T.Type(T.ARRAYS, 1)
             a.packed = packed
@@ -590,8 +591,13 @@ class DeclParser(ParserBase):
             b = T.bounds(ix)
             n = (b[1] - b[0] + 1) if b else 1
             a.size = n * T.type_size(cur)
-            if b and (n > 1 << 24 or a.size > 1 << 30):
-                self.error(245, f"array of {n} elements is too large")
+            if b and not too_large and (n > 1 << 24 or a.size > 1 << 30):
+                # one error for the declaration: the arrays that contain the large one are large as a consequence
+                self.error(245, f"array of {n} elements is too large" if n > 1 << 24 else
+                           f"array of {n} elements ({a.size} units in all) is too large")
+                too_large = True
+            if too_large:
+                a.size = 1
             cur = a
         return cur
 

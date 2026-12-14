@@ -13,6 +13,11 @@ HFI_FN(hal_flash_get_info) {
     HFI_I(erase_addr);
     HFI_I(size_addr);
     HFI_I(region);
+    // an argument that does not fit the type of the HAL parameter is an error, not a wrapped value
+    if (region < 0 || region > UINT8_MAX) {
+        hfi_ret(thread, HAL_ERR_INVALID_ARG);
+        return;
+    }
     hal_flash_info_t info = {0};
     hal_status_t st = hal_flash_get_info((uint8_t)region, &info);
     hfi_put_u32(size_addr, info.size);
@@ -29,6 +34,11 @@ HFI_FN(hal_flash_read) {
     HFI_I(data);
     HFI_U(offset);
     HFI_I(region);
+    // an argument that does not fit the type of the HAL parameter is an error, not a wrapped value
+    if (region < 0 || region > UINT8_MAX) {
+        hfi_ret(thread, HAL_ERR_INVALID_ARG);
+        return;
+    }
     if (n < 0 || n > HFI_BUF_MAX) {
         pas_trap(TRAP_RANGE);
         return;
@@ -45,6 +55,11 @@ HFI_FN(hal_flash_write) {
     HFI_I(data);
     HFI_U(offset);
     HFI_I(region);
+    // an argument that does not fit the type of the HAL parameter is an error, not a wrapped value
+    if (region < 0 || region > UINT8_MAX) {
+        hfi_ret(thread, HAL_ERR_INVALID_ARG);
+        return;
+    }
     uint8_t buf[HFI_BUF_MAX];
     HFI_TRY(hfi_get_bytes(data, n, buf));
     hfi_ret(thread, hal_flash_write((uint8_t)region, offset, buf, (size_t)n));
@@ -55,6 +70,11 @@ HFI_FN(hal_flash_erase) {
     HFI_U(n);
     HFI_U(offset);
     HFI_I(region);
+    // an argument that does not fit the type of the HAL parameter is an error, not a wrapped value
+    if (region < 0 || region > UINT8_MAX) {
+        hfi_ret(thread, HAL_ERR_INVALID_ARG);
+        return;
+    }
     hfi_ret(thread, hal_flash_erase((uint8_t)region, offset, n));
 }
 

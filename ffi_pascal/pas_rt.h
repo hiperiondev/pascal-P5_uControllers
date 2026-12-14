@@ -5,6 +5,7 @@
 #ifndef PAS_RT_H
 #define PAS_RT_H
 
+#include <math.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -112,6 +113,20 @@ static inline pas_real_t pas_strtor(const char *text) {
 #else
     return strtof(text, NULL);
 #endif
+}
+
+/**
+ * @brief Checks the result of a real operation.
+ * @param r Result.
+ * @return `r` when it is finite; otherwise 0 after raising TRAP_REALBIG, because the operation overflowed the real
+ *         range (or its operand was outside the domain of the operation).
+ */
+static inline pas_real_t pas_real_checked(pas_real_t r) {
+    if (!isfinite(r)) {
+        pas_trap(TRAP_REALBIG);
+        return 0;
+    }
+    return r;
 }
 
 /** @brief Returns the bits of a real as the content of a memory cell. */
@@ -259,7 +274,7 @@ int pas_ref_in(uint32_t lo, uint32_t hi, int with);
 typedef struct {
     uint32_t addr; /**< first cell of the record */
     int ntags;     /**< number of tags */
-    int32_t tags[16];
+    int32_t *tags; /**< the tag values, `ntags` entries (owned by the heap group) */
 } pas_tagblk_t;
 
 #if PAS_WITH_HEAP
@@ -270,6 +285,19 @@ pas_tagblk_t *pas_tagblk_of(uint32_t addr);
 #else
 #define pas_tagblk_of(addr) ((pas_tagblk_t *)NULL)
 #endif
+
+/** @brief Value of pas_frame_serial_of() for a cell that no active frame holds. */
+#define PAS_NO_FRAME UINT32_MAX
+
+/**
+ * @brief Serial number of the activation whose frame holds a cell.
+ *
+ * Every frame that is entered gets a number that no other frame of the run has, so a number that is stored together
+ * with the address of a cell tells later whether the frame that held the cell then is still the one that holds it.
+ * @param cell Address of a cell of Pascal memory.
+ * @return The serial of the frame, or PAS_NO_FRAME when no active frame holds the cell.
+ */
+uint32_t pas_frame_serial_of(uint32_t cell);
 
 /** @brief Checks that an address designates a live cell range; traps otherwise. */
 int pas_valid(int32_t addr);

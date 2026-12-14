@@ -125,6 +125,14 @@ class LexerTests(unittest.TestCase):
 
 
 class DiagnosticsTests(unittest.TestCase):
+    def test_a_large_array_inside_another_array_is_reported_once(self):
+        text = "program p;\nvar x: array[boolean] of array[1..2000000000] of integer;\nbegin end.\n"
+        diags = Diagnostics()
+        diags.add_source("p.pas", text)
+        Parser(text, "p.pas", diags).parse_program()
+        self.assertEqual([e.code for e in diags.items], [245])
+        self.assertIn("2000000000", diags.items[0].message)
+
     def test_render_names_file_line_column_and_caret(self):
         d = Diagnostics()
         d.add_source("a.pas", "x := 1;\n\ty := ;\n")

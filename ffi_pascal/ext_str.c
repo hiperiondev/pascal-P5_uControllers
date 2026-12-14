@@ -7,7 +7,9 @@
 #include "ext_str.h"
 #include "pas_rt.h"
 
+#ifndef STR_MAX
 #define STR_MAX 4096
+#endif
 
 // Reads n characters at addr; returns -1 after raising a run-time error.
 static int load(int32_t addr, int32_t n, char *buf) {

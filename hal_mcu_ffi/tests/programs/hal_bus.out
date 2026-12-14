@@ -1,0 +1,11 @@
+handle 1
+spi rx ABCDEFGH
+async status 0
+async rx ABCDEFGH
+fetch twice -3
+bad handle -2
+devices 2: 72 80
+probe 0x20 -9
+temperature register 25 0
+config register 96
+done

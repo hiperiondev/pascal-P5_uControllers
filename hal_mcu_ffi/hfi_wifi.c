@@ -89,6 +89,11 @@ HFI_FN(hal_wifi_connect) {
     HFI_I(pass_a);
     HFI_I(ssid_n);
     HFI_I(ssid_a);
+    // an argument that does not fit the type of the HAL parameter is an error, not a wrapped value
+    if (channel < 0 || channel > UINT8_MAX) {
+        hfi_ret(thread, HAL_ERR_INVALID_ARG);
+        return;
+    }
     hal_wifi_sta_config_t cfg;
     memset(&cfg, 0, sizeof cfg);
     if (ssid_n > HAL_WIFI_SSID_MAX || pass_n > HAL_WIFI_PASS_MAX) {
@@ -122,6 +127,11 @@ HFI_FN(hal_wifi_start_ap) {
     HFI_I(pass_a);
     HFI_I(ssid_n);
     HFI_I(ssid_a);
+    // an argument that does not fit the type of the HAL parameter is an error, not a wrapped value
+    if (channel < 0 || channel > UINT8_MAX || max_clients < 0 || max_clients > UINT8_MAX) {
+        hfi_ret(thread, HAL_ERR_INVALID_ARG);
+        return;
+    }
     hal_wifi_ap_config_t cfg;
     memset(&cfg, 0, sizeof cfg);
     if (ssid_n > HAL_WIFI_SSID_MAX || pass_n > HAL_WIFI_PASS_MAX) {

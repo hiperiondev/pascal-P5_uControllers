@@ -1,0 +1,6 @@
+        599
+
+
+*** Runtime error [6]: Stack overflow           
+stackoverflow.pas:6: runtime error [P5-34]: Stack overflow
+     6 |   else g := 1 + 2 * (3 + 4 * (5 + 6 * (7 + 8 * (9 + 10 * (1 + 2 * (3 + 4 * (5 + g(n - 1)) mod 1000) mod 1000) mod 1000) mod 1000) mod 1000)) mod 1000

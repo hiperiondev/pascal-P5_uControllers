@@ -91,8 +91,9 @@ port. Pins have the same meaning as in C: `hal_pin_none` is -1 and `hal_pin_defa
 | `hal_ipv4_t` | an `integer`: `a * 2^24 + b * 2^16 + c * 2^8 + d` |
 | array of samples (`hal_adc_read_burst`) | `var samples: integer`, the first of `count` integers |
 
-A byte is the code of a character, 0 to 255 (`chr` and `ord`). One call moves at most 1024 bytes; a longer block is
-the run-time error "Value out of range". With `p5c --real64` every cell is 64 bits wide and everything above is the
+A byte is the code of a character, 0 to 255 (`chr` and `ord`). One call moves at most `HFI_BUF_MAX` (1024) bytes; a longer block is
+the run-time error "Value out of range". A target with little stack builds the adapters with a smaller `-DHFI_BUF_MAX=<bytes>` (and
+`-DHFI_STR_MAX=<characters>` for names and keys). With `p5c --real64` every cell is 64 bits wide and everything above is the
 same: the tests run in both widths.
 
 Every parameter, `var` parameter and result that the C prototype declares as `uint32_t` (timeouts, frequencies,
@@ -101,7 +102,9 @@ expression converts to `uint32` when it is passed by value (a negative value is 
 range"), but a `var` argument needs the exact type: declare the variable that receives the value as `uint32`. A
 `size_t` count, a pin (`hal_pin_none` is -1), a handle and a packed IPv4 address stay `integer`.
 
-A handle that is not valid, or a table that is full, is reported as `hal_err_invalid_arg` or `hal_err_no_mem`. The
+An `integer` argument that the C function takes as `uint8_t` or `uint16_t` (a port, a bus, a channel, a device address, a
+register, a TCP port) is checked against that range before the call: a value that does not fit is `hal_err_invalid_arg`,
+it is never wrapped to another port or address. A handle that is not valid, or a table that is full, is reported as `hal_err_invalid_arg` or `hal_err_no_mem`. The
 tables have fixed sizes: 16 GPIO interrupt pins, 32 interrupt vectors, 8 SPI devices, 16 ADC channels, 16 PWM outputs, 8 timers, 8 counters, 4 1-Wire buses, 8
 sockets, 4 BLE services of up to 8 characteristics.
 

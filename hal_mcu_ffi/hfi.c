@@ -45,6 +45,9 @@ hal_status_t hfi_get_ints(int32_t addr, int32_t count, int32_t *out) {
         pas_trap(TRAP_RANGE);
         return HAL_ERR_INVALID_ARG;
     }
+    // the first and the last cell are checked before any cell is read, so a bad address stops the call at once
+    if (count > 0 && (!pas_valid(addr) || !pas_valid(addr + count - 1)))
+        return HAL_ERR_INVALID_ARG;
     for (int32_t i = 0; i < count; i++) {
         out[i] = pas_ext_get_int(addr + i);
     }
@@ -56,6 +59,8 @@ hal_status_t hfi_put_ints(int32_t addr, int32_t count, const int32_t *values) {
         pas_trap(TRAP_RANGE);
         return HAL_ERR_INVALID_ARG;
     }
+    if (count > 0 && (!pas_valid(addr) || !pas_valid(addr + count - 1)))
+        return HAL_ERR_INVALID_ARG;
     for (int32_t i = 0; i < count; i++) {
         pas_ext_put_int(addr + i, values[i]);
     }

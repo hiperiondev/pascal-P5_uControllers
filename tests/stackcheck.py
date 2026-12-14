@@ -43,7 +43,8 @@ SOURCES = ["runtime/runvm.c", "ffi_pascal/ffi_pascal.c"] + ["ffi_pascal/" + f fo
 # nested recursive calls made by each program (0: not recursive) and the tolerance of its figures, in slots/frames
 # and of its figure of memory cells (a recursive program reports `fixed + per_level * D`, which is a few cells above the
 # real need because `fixed` counts the deepest point of a single entry into the cycle)
-DEPTH = {"nested": (0, 0, 0), "external": (0, 0, 0), "files": (0, 0, 0), "rec_self": (2000, 1, 3),
+DEPTH = {"nested": (0, 0, 0), "external": (0, 0, 0), "files": (0, 0, 0), "files_local": (0, 0, 0),
+         "files_rec": (200, 1, 7), "rec_self": (2000, 1, 3),
          "rec_mutual": (1500, 0, 3), "rec_param": (700, 1, 4)}
 
 
@@ -88,7 +89,7 @@ def check(name: str, work: str, real64: bool = False) -> str:
     stack = res["min_stack_size"] + res["stack_per_recursive_call"] * levels
     depth = res["min_call_depth"] + res["calls_per_recursive_call"] * levels
     cells = res["min_data_cells"] + res["cells_per_recursive_call"] * levels
-    files = res["min_files"]
+    files = res["min_files"] + res["files_per_recursive_call"] * levels
     inp = os.path.join(CASES, name + ".inp")
     reference = REFERENCE
     if real64 and not os.environ.get("P5_RUNVM"):

@@ -29,6 +29,11 @@ HFI_FN(hal_can_init) {
     HFI_I(rx);
     HFI_I(tx);
     HFI_I(port);
+    // an argument that does not fit the type of the HAL parameter is an error, not a wrapped value
+    if (port < 0 || port > UINT8_MAX) {
+        hfi_ret(thread, HAL_ERR_INVALID_ARG);
+        return;
+    }
     hal_can_config_t cfg = {.port = (uint8_t)port,
                             .tx_pin = (hal_pin_t)tx,
                             .rx_pin = (hal_pin_t)rx,
@@ -41,6 +46,11 @@ HFI_FN(hal_can_init) {
 // function hal_can_deinit(port: integer): integer
 HFI_FN(hal_can_deinit) {
     HFI_I(port);
+    // an argument that does not fit the type of the HAL parameter is an error, not a wrapped value
+    if (port < 0 || port > UINT8_MAX) {
+        hfi_ret(thread, HAL_ERR_INVALID_ARG);
+        return;
+    }
     hfi_ret(thread, hal_can_deinit((uint8_t)port));
 }
 
@@ -53,6 +63,11 @@ HFI_FN(hal_can_send) {
     HFI_I(flags);
     HFI_U(id);
     HFI_I(port);
+    // an argument that does not fit the type of the HAL parameter is an error, not a wrapped value
+    if (dlc < 0 || dlc > UINT8_MAX || port < 0 || port > UINT8_MAX) {
+        hfi_ret(thread, HAL_ERR_INVALID_ARG);
+        return;
+    }
     if (dlc < 0 || dlc > HAL_CAN_MAX_DATA) {
         pas_trap(TRAP_RANGE);
         return;
@@ -78,6 +93,11 @@ HFI_FN(hal_can_receive) {
     HFI_I(flags_addr);
     HFI_I(id_addr);
     HFI_I(port);
+    // an argument that does not fit the type of the HAL parameter is an error, not a wrapped value
+    if (port < 0 || port > UINT8_MAX) {
+        hfi_ret(thread, HAL_ERR_INVALID_ARG);
+        return;
+    }
     hal_can_frame_t f = {0};
     hal_status_t st = hal_can_receive((uint8_t)port, &f, timeout);
     int32_t flags =
@@ -96,12 +116,22 @@ HFI_FN(hal_can_add_filter) {
     HFI_U(mask);
     HFI_U(id);
     HFI_I(port);
+    // an argument that does not fit the type of the HAL parameter is an error, not a wrapped value
+    if (port < 0 || port > UINT8_MAX) {
+        hfi_ret(thread, HAL_ERR_INVALID_ARG);
+        return;
+    }
     hfi_ret(thread, hal_can_add_filter((uint8_t)port, id, mask, ext));
 }
 
 // function hal_can_clear_filters(port: integer): integer
 HFI_FN(hal_can_clear_filters) {
     HFI_I(port);
+    // an argument that does not fit the type of the HAL parameter is an error, not a wrapped value
+    if (port < 0 || port > UINT8_MAX) {
+        hfi_ret(thread, HAL_ERR_INVALID_ARG);
+        return;
+    }
     hfi_ret(thread, hal_can_clear_filters((uint8_t)port));
 }
 
@@ -112,6 +142,11 @@ HFI_FN(hal_can_get_status) {
     HFI_I(txe_addr);
     HFI_I(state_addr);
     HFI_I(port);
+    // an argument that does not fit the type of the HAL parameter is an error, not a wrapped value
+    if (port < 0 || port > UINT8_MAX) {
+        hfi_ret(thread, HAL_ERR_INVALID_ARG);
+        return;
+    }
     hal_can_status_t s = {0};
     hal_status_t st = hal_can_get_status((uint8_t)port, &s);
     pas_ext_put_int(state_addr, (int32_t)s.state);
@@ -124,12 +159,22 @@ HFI_FN(hal_can_get_status) {
 // function hal_can_recover(port: integer): integer
 HFI_FN(hal_can_recover) {
     HFI_I(port);
+    // an argument that does not fit the type of the HAL parameter is an error, not a wrapped value
+    if (port < 0 || port > UINT8_MAX) {
+        hfi_ret(thread, HAL_ERR_INVALID_ARG);
+        return;
+    }
     hfi_ret(thread, hal_can_recover((uint8_t)port));
 }
 
 // function hal_can_enable_rx_count(port: integer): integer
 HFI_FN(hal_can_enable_rx_count) {
     HFI_I(port);
+    // an argument that does not fit the type of the HAL parameter is an error, not a wrapped value
+    if (port < 0 || port > UINT8_MAX) {
+        hfi_ret(thread, HAL_ERR_INVALID_ARG);
+        return;
+    }
     if (port < 0 || port >= CAN_MAX) {
         hfi_ret(thread, HAL_ERR_INVALID_ARG);
         return;
@@ -141,6 +186,11 @@ HFI_FN(hal_can_enable_rx_count) {
 // function hal_can_disable_rx_count(port: integer): integer
 HFI_FN(hal_can_disable_rx_count) {
     HFI_I(port);
+    // an argument that does not fit the type of the HAL parameter is an error, not a wrapped value
+    if (port < 0 || port > UINT8_MAX) {
+        hfi_ret(thread, HAL_ERR_INVALID_ARG);
+        return;
+    }
     hfi_ret(thread, hal_can_set_rx_callback((uint8_t)port, NULL, NULL));
 }
 

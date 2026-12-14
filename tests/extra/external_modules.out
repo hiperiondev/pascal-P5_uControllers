@@ -1,0 +1,9 @@
+trimlen=11
+pos=7
+pos missing=0
+trimlen copy=5
+compare=0-1 1
+HELLO hello
+***l
+fmul=  6.00
+fmul=  3.00

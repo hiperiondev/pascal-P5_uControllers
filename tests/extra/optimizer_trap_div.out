@@ -1,0 +1,6 @@
+start
+
+
+*** Runtime error [9]: Zero divide              
+optimizer_trap_div.pas:9: runtime error [P5-4]: Zero divide
+     9 |   y := 7 div (ten - 10);

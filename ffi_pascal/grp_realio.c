@@ -11,13 +11,40 @@
 typedef pas_file_t pfile_t;
 
 // A real is formatted through a double, which holds a float exactly. A double has at most 1074 significant fraction
-// digits, so every further digit that a program asks for is a zero that is written without being computed.
+// digits and a float at most 149, so every further digit that a program asks for is a zero that is written without
+// being computed.
+#ifdef PAS_REAL64
 #define MAX_COMPUTED_FRACTION 1100
 // Sign, 309 integer digits, the point, the computed fraction digits and the terminator.
 #define REAL_TEXT_MAX (1 + 309 + 1 + MAX_COMPUTED_FRACTION + 1)
+#else
+// A float has at most 149 fraction digits and 39 integer digits.
+#define MAX_COMPUTED_FRACTION 160
+#define REAL_TEXT_MAX         (1 + 39 + 1 + MAX_COMPUTED_FRACTION + 1)
+#endif
 
-static void write_real(pfile_t *f, pas_real_t r, int32_t w, int32_t frac) {
+// A float holds fewer decimal digits than a double, so the floating-point format of a real of 32 bits is written from
+// the shortest decimal text that reads back as the same float; the digits that follow are zeros, not the expansion of
+// the binary fraction of the float. The fixed format keeps the exact value of the float.
+static double real_for_exp(pas_real_t r) {
+#ifdef PAS_REAL64
+    return r;
+#else
+    char digits[32];
+    if (!isfinite(r))
+        return r;
+    for (int prec = 0; prec < 9; prec++) {
+        snprintf(digits, sizeof digits, "%.*e", prec, (double)r);
+        if (strtof(digits, NULL) == r)
+            break;
+    }
+    return strtod(digits, NULL);
+#endif
+}
+
+static void write_real(pfile_t *f, pas_real_t value, int32_t w, int32_t frac) {
     char tmp[REAL_TEXT_MAX];
+    double r = value;
     if (frac == INT32_MIN) {
         int32_t width = (w == INT32_MIN) ? 22 : w;
         int prec = width - 8;
@@ -25,7 +52,7 @@ static void write_real(pfile_t *f, pas_real_t r, int32_t w, int32_t frac) {
             prec = 1;
         if (prec > 20)
             prec = 20;
-        int n = snprintf(tmp, sizeof tmp, "% .*e", prec - 1 > 0 ? prec - 1 : 0, r);
+        int n = snprintf(tmp, sizeof tmp, "% .*e", prec - 1 > 0 ? prec - 1 : 0, real_for_exp(value));
         pas_text_put_padded(f, tmp, (size_t)n, width);
         return;
     }

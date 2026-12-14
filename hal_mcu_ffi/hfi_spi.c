@@ -37,6 +37,11 @@ HFI_FN(hal_spi_bus_init) {
     HFI_I(mosi);
     HFI_I(sck);
     HFI_I(bus);
+    // an argument that does not fit the type of the HAL parameter is an error, not a wrapped value
+    if (bus < 0 || bus > UINT8_MAX) {
+        hfi_ret(thread, HAL_ERR_INVALID_ARG);
+        return;
+    }
     hal_spi_bus_config_t cfg = {
         .bus = (uint8_t)bus, .sck_pin = (hal_pin_t)sck, .mosi_pin = (hal_pin_t)mosi, .miso_pin = (hal_pin_t)miso};
     hfi_ret(thread, hal_spi_bus_init(&cfg));
@@ -45,6 +50,11 @@ HFI_FN(hal_spi_bus_init) {
 // function hal_spi_bus_deinit(bus: integer): integer
 HFI_FN(hal_spi_bus_deinit) {
     HFI_I(bus);
+    // an argument that does not fit the type of the HAL parameter is an error, not a wrapped value
+    if (bus < 0 || bus > UINT8_MAX) {
+        hfi_ret(thread, HAL_ERR_INVALID_ARG);
+        return;
+    }
     hfi_ret(thread, hal_spi_bus_deinit((uint8_t)bus));
 }
 
@@ -60,6 +70,11 @@ HFI_FN(hal_spi_dev_init) {
     HFI_U(clock);
     HFI_I(cs);
     HFI_I(bus);
+    // an argument that does not fit the type of the HAL parameter is an error, not a wrapped value
+    if (bus < 0 || bus > UINT8_MAX || mode < 0 || mode > UINT8_MAX || dummy < 0 || dummy > UINT8_MAX) {
+        hfi_ret(thread, HAL_ERR_INVALID_ARG);
+        return;
+    }
     pas_ext_put_int(handle_addr, 0);
     int i = hfi_slot_alloc(g_used, SPI_DEV_MAX);
     if (i < 0) {
@@ -227,6 +242,11 @@ HFI_FN(hal_spi_slave_init) {
     HFI_I(mosi);
     HFI_I(sck);
     HFI_I(bus);
+    // an argument that does not fit the type of the HAL parameter is an error, not a wrapped value
+    if (bus < 0 || bus > UINT8_MAX || mode < 0 || mode > UINT8_MAX) {
+        hfi_ret(thread, HAL_ERR_INVALID_ARG);
+        return;
+    }
     hal_spi_slave_config_t cfg = {.bus = (uint8_t)bus,
                                   .sck_pin = (hal_pin_t)sck,
                                   .mosi_pin = (hal_pin_t)mosi,
@@ -240,6 +260,11 @@ HFI_FN(hal_spi_slave_init) {
 // function hal_spi_slave_deinit(bus: integer): integer
 HFI_FN(hal_spi_slave_deinit) {
     HFI_I(bus);
+    // an argument that does not fit the type of the HAL parameter is an error, not a wrapped value
+    if (bus < 0 || bus > UINT8_MAX) {
+        hfi_ret(thread, HAL_ERR_INVALID_ARG);
+        return;
+    }
     hfi_ret(thread, hal_spi_slave_deinit((uint8_t)bus));
 }
 
@@ -252,6 +277,11 @@ HFI_FN(hal_spi_slave_transfer) {
     HFI_I(rx);
     HFI_I(tx);
     HFI_I(bus);
+    // an argument that does not fit the type of the HAL parameter is an error, not a wrapped value
+    if (bus < 0 || bus > UINT8_MAX) {
+        hfi_ret(thread, HAL_ERR_INVALID_ARG);
+        return;
+    }
     uint8_t in[HFI_BUF_MAX], out[HFI_BUF_MAX];
     HFI_TRY(hfi_get_bytes(tx, n, out));
     size_t done = 0;

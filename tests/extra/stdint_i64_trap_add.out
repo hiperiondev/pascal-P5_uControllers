@@ -1,0 +1,6 @@
+ 9223372036854775807
+
+
+*** Runtime error [6]: Arithmetic overflow      
+stdint_i64_trap_add.pas:6: runtime error [P5-20]: Arithmetic overflow
+     6 |   a := a + 1;

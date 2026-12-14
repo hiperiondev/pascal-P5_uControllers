@@ -24,7 +24,7 @@ static void real_call(vm_thread_t **thread, uint8_t fn, uint32_t arg) {
         case FFI_RSUB:
         case FFI_RMUL: {
             pas_real_t b = pas_pop_real(thread), a = pas_pop_real(thread);
-            PAS_RET_REAL(thread, fn == FFI_RADD ? a + b : fn == FFI_RSUB ? a - b : a * b);
+            PAS_RET_REAL(thread, pas_real_checked(fn == FFI_RADD ? a + b : fn == FFI_RSUB ? a - b : a * b));
         }
         case FFI_RCONST: {
             // the table holds the bits of the constant: one word for a float, the low and the high word for a double
@@ -42,7 +42,8 @@ static void real_call(vm_thread_t **thread, uint8_t fn, uint32_t arg) {
         case FFI_ROUND: {
             pas_real_t r = pas_pop_real(thread);
             pas_real_t d = fn == FFI_TRUNC ? trunc(r) : round(r);
-            if (!(d >= -2147483648.0 && d <= 2147483647.0)) {
+            // the integer range is -maxint..maxint, so INT32_MIN is out of range as it is for the integer operations
+            if (!(d > -2147483648.0 && d <= 2147483647.0)) {
                 pas_trap(TRAP_REALBIG);
                 PAS_RET_INT(thread, 0);
             }
@@ -54,7 +55,7 @@ static void real_call(vm_thread_t **thread, uint8_t fn, uint32_t arg) {
             PAS_RET_REAL(thread, -pas_pop_real(thread));
         case FFI_SQRR: {
             pas_real_t r = pas_pop_real(thread);
-            PAS_RET_REAL(thread, r * r);
+            PAS_RET_REAL(thread, pas_real_checked(r * r));
         }
         case FFI_RDIV: {
             pas_real_t b = pas_pop_real(thread), a = pas_pop_real(thread);
@@ -62,7 +63,7 @@ static void real_call(vm_thread_t **thread, uint8_t fn, uint32_t arg) {
                 pas_trap(TRAP_ZERODIV);
                 PAS_RET_REAL(thread, 0);
             }
-            PAS_RET_REAL(thread, a / b);
+            PAS_RET_REAL(thread, pas_real_checked(a / b));
         }
         case FFI_RELR: {
             pas_real_t b = pas_pop_real(thread), a = pas_pop_real(thread);

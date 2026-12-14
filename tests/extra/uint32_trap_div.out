@@ -1,0 +1,6 @@
+ 1333333333          1
+
+
+*** Runtime error [9]: Zero divide              
+uint32_trap_div.pas:9: runtime error [P5-4]: Zero divide
+     9 |   writeln(a div z);

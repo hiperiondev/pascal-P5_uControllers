@@ -1,0 +1,9 @@
+available 5
+read 5 hello
+events rx_ready 1
+events again 0
+getc 65
+empty read status 0 got 0
+errors 0
+bad port -2
+done

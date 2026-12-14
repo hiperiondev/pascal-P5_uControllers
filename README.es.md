@@ -409,7 +409,7 @@ cada compilación (`-q` la silencia; las mismas cifras están en `BASE.report.js
 | `VM_THREAD_STACK_SIZE >= n` | Ranuras de la pila de valores de la VM | `make -C runtime STACK_SIZE=<n>` |
 | `VM_THREAD_MAX_CALL_DEPTH >= n` | Marcos de llamada | `make -C runtime CALL_DEPTH=<n>` |
 | `PAS_MEM_CELLS >= n` | Celdas de memoria de Pascal ocupadas por los marcos | `make -C runtime MEM_CELLS=<n>` (o `MEM_LOG2=<n>` para una potencia de dos) |
-| `PAS_MAX_FILES >= n` | Entradas de la tabla de objetos fichero (3 + una por cada variable fichero del programa principal) | `make -C runtime MAX_FILES=<n>` |
+| `PAS_MAX_FILES >= n` | Entradas de la tabla de objetos fichero (3 + una por cada variable fichero del programa principal y de las rutinas activas) | `make -C runtime MAX_FILES=<n>` |
 | `Program image: N bytes` | La **flash** que ocupa el programa | — |
 
 <p align="center"><img src="images/memory_cell_es.png" alt="Una celda de memoria: valor de 4 bytes más 1 byte de definido (5 bytes), u 8 más 1 (9 bytes) con --real64" width="640"></p>
@@ -455,7 +455,12 @@ build/runtime/runvm64 build/programa.bin build/programa.map
 
 - La cabecera de la imagen registra el ancho; `runvm` y `runvm64` **rechazan una imagen del otro ancho**.
 - Con reales de 32 bits la mayor constante real es `3.4028235e38` (una mayor es el error 203) y un real tiene unas siete
-  cifras significativas.
+  cifras significativas. `write` de un real de 32 bits sin formato fijo escribe el texto decimal más corto que se lee de
+  vuelta como el mismo valor, seguido de ceros (`0.1` es `1.0000000000000e-01`); el formato fijo `x:w:f` escribe el valor
+  exacto del float.
+- Una operación real (`+ - * /`, `sqr`, `exp`) cuyo resultado no es finito detiene el programa con "Real argument to large".
+  `trunc` y `round` devuelven `-maxint..maxint`: un real que se redondea a -2147483648 está fuera de rango, igual que en
+  las operaciones enteras.
 - Los ficheros tipados guardan un byte de etiqueta más 4 bytes por celda (8 con `--real64`), así que un fichero tipado de
   un ancho no puede leerlo un programa del otro.
 - La aritmética entera es de 32 bits en ambos modos, con detección de desbordamiento. Lo mismo vale para `uint32`, cuyo
@@ -479,7 +484,7 @@ conjunto en la cabecera de la imagen y `runvm` enlaza únicamente esos grupos.
 | `real` | el tipo `real`: `trunc`, `round`, `/`, constantes reales, `+ - *` y comparaciones de reales, `abs` y `sqr` de un real, un `uint32` o un entero de 64 bits convertido a real |
 | `arith` | `abs` y `sqr` de un entero, `odd`, aritmética y comparación de `uint32`, los tipos enteros de 64 bits |
 | `ordinal` | `chr`, `succ`, `pred` (con comprobación de rango) |
-| `heap` | `new`, `dispose` (con reutilización de bloques liberados y comprobación de etiquetas de variante) |
+| `heap` | `new`, `dispose` (los bloques liberados se fusionan y se reutilizan, con comprobación de etiquetas de variante) |
 | `pack` | `pack`, `unpack` |
 | `file` | `reset`, `rewrite`, `get`, `put`, `eof`, la variable de buffer `f^`, ficheros tipados, ficheros estándar |
 | `text` | `read`, `readln`, `write`, `writeln` (enteros, `uint32`, enteros de 64 bits, caracteres, booleanos, cadenas), `page`, `eoln` |
@@ -752,17 +757,17 @@ adaptador**.
 
 ## 15. Demo interactiva: *Adivina el número*
 
-`_run_test/` contiene una prueba real de toda la cadena: un juego de consola en Pascal que usa **únicamente la HAL** — la
+`run_test/` contiene una prueba real de toda la cadena: un juego de consola en Pascal que usa **únicamente la HAL** — la
 UART 0 como consola, el RNG para el número secreto, el reloj de milisegundos, un pin GPIO como LED y la NVM para guardar
 la mejor puntuación entre ejecuciones.
 
 <p align="center"><img src="images/guess_flow_es.png" alt="guess.pas se compila con p5c a guess.bin, que runvm_hal carga y ejecuta en la consola" width="900"></p>
 
 ```sh
-make -C _run_test           # construye el runner y compila guess.pas
-make -C _run_test run       # jugar en la consola
-make -C _run_test trace     # jugar e imprimir la traza del LED (GPIO)
-make -C _run_test test      # un jugador automático encuentra el número por bisección y comprueba cada respuesta
+make -C run_test           # construye el runner y compila guess.pas
+make -C run_test run       # jugar en la consola
+make -C run_test trace     # jugar e imprimir la traza del LED (GPIO)
+make -C run_test test      # un jugador automático encuentra el número por bisección y comprueba cada respuesta
 ```
 
 ```
@@ -777,7 +782,7 @@ Try 3/7> 30
 Correct! It was 30.
 ```
 
-El procedimiento paso a paso está en [`_run_test/README.md`](_run_test/README.md).
+El procedimiento paso a paso está en [`run_test/README.md`](run_test/README.md).
 
 ---
 
@@ -798,7 +803,7 @@ El procedimiento paso a paso está en [`_run_test/README.md`](_run_test/README.m
 | `make -C hal_mcu/port/example check` | El puerto example compila (con `-Werror`) y define todas las funciones del contrato |
 | `make -C hal_mcu_ffi test` | Cada grupo de la HAL desde Pascal, en compilaciones de 32 y de 64 bits |
 | `make -C hal_mcu_ffi check-inc` / `check-ports` | Los ficheros include versionados están al día; el adaptador enlaza con los puertos dummy y example |
-| `make -C _run_test test` | El juego interactivo, jugado por un script |
+| `make -C run_test test` | El juego interactivo, jugado por un script |
 
 Los programas de referencia de la distribución de Pascal-P5 (`basics`, `drystone`, `fbench`, `hello`, `match`, `pascals`,
 `prime`, `qsort`, `roman`, `startrek`) producen la misma salida que sus ficheros de referencia, y el compilador de
@@ -817,7 +822,7 @@ referencia `pcom.pas` se compila con `p5c` y, ejecutado en la VM, compila varios
 | `include/` | Ficheros include con declaraciones de funciones del host (`demo.inc`, `strs.inc`, `vmreal.inc`) |
 | `hal_mcu/` | `hal_mcu.h` (el contrato de la HAL), su plantilla de configuración y los puertos (`port/dummy`, `port/example`) |
 | `hal_mcu_ffi/` | La HAL como rutinas `external` de Pascal: un módulo por grupo de hardware, ficheros include, pruebas |
-| `_run_test/` | El juego interactivo *Adivina el número* sobre el puerto dummy |
+| `run_test/` | El juego interactivo *Adivina el número* sobre el puerto dummy |
 | `standard_tests/` | La suite estándar ISO 7185 (programas válidos con `.cmp`/`.inp`; inválidos con `.ecp`) |
 | `tests/` | Arneses de prueba, benchmarks (`bench/`), programas de regresión (`extra/`), programas de dimensionado de pila (`stack/`) |
 | `docs/` | Documentación técnica (ver abajo) |
@@ -859,7 +864,7 @@ referencia `pcom.pas` se compila con `p5c` y, ejecutado en la VM, compila varios
 - Los datos de Pascal viven en la memoria del runtime (una celda ocupa 5 bytes), porque la VM solo tiene 128 globales y no
   comprueba desbordamientos. La VM se usa únicamente para el control de flujo.
 - ISO 7185 no tiene cadenas de longitud variable y `p5c` no tiene arrays conformantes; en su lugar se usan
-  `packed array of char` de tamaño fijo (ver el juego de `_run_test/`).
+  `packed array of char` de tamaño fijo (ver el juego de `run_test/`).
 
 La lista completa, con sus motivos, está en [`docs/testing.md`](docs/testing.md).
 

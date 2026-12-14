@@ -125,6 +125,11 @@ HFI_FN(hal_pwm_max_duty) {
 HFI_FN(hal_pwm_set_percent) {
     HFI_I(percent);
     HFI_I(handle);
+    // an argument that does not fit the type of the HAL parameter is an error, not a wrapped value
+    if (percent < 0 || percent > UINT8_MAX) {
+        hfi_ret(thread, HAL_ERR_INVALID_ARG);
+        return;
+    }
     hal_pwm_t *p = pwm_of(handle);
     hfi_ret(thread, p == NULL ? HAL_ERR_INVALID_ARG : hal_pwm_set_percent(p, (uint8_t)percent));
 }

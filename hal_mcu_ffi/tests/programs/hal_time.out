@@ -1,0 +1,20 @@
+time advanced  true
+millis  true
+timer fired several times  true
+fired is taken 0
+one shot 1
+in isr false
+irq count 0
+limits  true
+warning 0
+date 2030-6-15 12:30 weekday 6
+valid  true
+alarm 1
+unix high word 0
+reset cause 1
+uid length  true
+chip  true
+cpu  true
+core 0
+retained 12345
+done

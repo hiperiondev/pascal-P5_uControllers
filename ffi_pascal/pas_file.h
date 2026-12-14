@@ -27,6 +27,9 @@ typedef struct {
     int esize;       /**< cells per element of a typed file */
     int opened_once; /**< rewrite has been executed at least once */
     int bufref;      /**< the buffer variable is referenced by a VAR parameter */
+    int32_t owner;   /**< cell of the file variable that the object was created for (0 for input and output) */
+    uint32_t serial; /**< serial of the frame that held `owner` then (see pas_frame_serial_of()) */
+    int bufsize;     /**< cells reserved for the buffer variable */
     FILE *stream;    /**< standard input or output, or the host stream of a bound text file */
     uint8_t *tb;     /**< text contents */
     size_t tlen, tcap, tpos;

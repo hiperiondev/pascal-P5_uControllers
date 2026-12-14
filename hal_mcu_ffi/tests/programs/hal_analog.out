@@ -1,0 +1,12 @@
+raw in range  true
+mv in range  true
+chip temperature plausible  true
+vref 1200
+vdd 3300
+vbat plausible  true
+bad handle -2
+max duty 1023
+count 0
+presence  true
+family code 40
+done

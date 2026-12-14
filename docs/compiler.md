@@ -66,12 +66,16 @@ VM resources: VM_THREAD_STACK_SIZE >= 12 (value stack slots), VM_THREAD_MAX_CALL
 ```
 
 A program that declares files adds the line `PAS_MAX_FILES >= n`: the entries of the table of file objects of the runner,
-3 (handle 0, `input` and `output`) plus one for each file variable of the main program. An entry is taken when a block that
-declares files starts and is never given back, so a routine with file variables takes more at every call; the message
-names such routines and `<base>.report.json` lists them under `vm_resources.files_per_call` (`min_files` holds the figure
-for the main program). The runner takes the figure with `make -C runtime MAX_FILES=<n>`; the table is static memory of about
-128 bytes an entry, 512 KiB at the default of 4096, so a small target always sets it (`tests/stackcheck.py` builds the
-runner with exactly the reported number and checks that one entry less runs out).
+3 (handle 0, `input` and `output`) plus one for each file variable of the main program and of the routines that are
+active at the deepest point of the call chain. A file object belongs to the frame that holds its variable: when the
+routine returns, its entry is released and the next file variable takes it, so a routine that is called many times
+holds its entries only while it runs. A recursive routine with file variables adds its entries at every nested call
+(`PAS_MAX_FILES >= n + k * D`). The message names the routines that declare files and `<base>.report.json` lists them under
+`vm_resources.files_per_call` (`min_files` holds the figure for no nested recursive call and
+`files_per_recursive_call` the entries of one more nested call). The runner takes the figure with
+`make -C runtime MAX_FILES=<n>`; the table is static memory of about 128 bytes an entry, 512 KiB at the default of 4096,
+so a small target always sets it (`tests/stackcheck.py` builds the runner with exactly the reported number and checks
+that one entry less runs out).
 
 The message ends with `Program image: N bytes (header, code, batches, tables, strings)`, the flash that the program takes
 (the same figures are in the report under `image`).

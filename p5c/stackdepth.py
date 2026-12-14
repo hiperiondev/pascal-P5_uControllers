@@ -73,6 +73,7 @@ class RecursiveGroup:
     per_level_slots: int     # stack that one more nested call of the cycle adds
     per_level_frames: int    # VM frames that one more nested call of the cycle adds
     per_level_cells: int = 0 # cells of Pascal memory that one more nested call of the cycle adds
+    per_level_files: int = 0 # file objects that one more nested call of the cycle adds
 
 
 # entries of the table of file objects that no Pascal file uses: handle 0, `input` and `output`
@@ -86,8 +87,8 @@ class StackRequirement:
     frames: int                         # VM call frames in use at the deepest point
     groups: List[RecursiveGroup] = field(default_factory=list)
     cells: int = 0                      # cells of Pascal memory that the frames hold at the deepest point
-    files: int = FILE_RESERVED          # entries of the table of file objects that the main program takes
-    local_files: Dict[str, int] = field(default_factory=dict)   # routine -> file objects that each of its calls takes
+    files: int = FILE_RESERVED          # entries of the table of file objects at the deepest point, for no nested recursive call
+    local_files: Dict[str, int] = field(default_factory=dict)   # routine -> file objects that each active call holds
 
     @property
     def recursive(self) -> bool:
@@ -113,15 +114,20 @@ class StackRequirement:
         """Smallest `VM_THREAD_MAX_CALL_DEPTH` for the same program."""
         return self.frames + self.per_level_frames * levels + CALL_DEPTH_RESERVE
 
+    @property
+    def per_level_files(self) -> int:
+        return max((g.per_level_files for g in self.groups), default=0)
+
     def min_data_cells(self, levels: int = 0) -> int:
         """Smallest `PAS_MEM_CELLS` that holds the frames of the program when `levels` nested recursive calls happen,
         without counting the heap (the blocks of `new` and the buffers of files take their cells on top)."""
         return self.cells + self.per_level_cells * levels + MEM_SPARE
 
-    def min_files(self) -> int:
-        """Smallest `PAS_MAX_FILES` for the file variables of the main program (a routine that declares files takes
-        more entries at every call, see `local_files`)."""
-        return self.files
+    def min_files(self, levels: int = 0) -> int:
+        """Smallest `PAS_MAX_FILES`: `input`, `output`, the file variables of the main program and those of the routines
+        that are active at the deepest point, when `levels` nested recursive calls happen. The entry of a routine
+        that has returned is taken again by the next file variable."""
+        return self.files + self.per_level_files * levels
 
     def as_dict(self) -> Dict[str, object]:
         return {
@@ -130,6 +136,7 @@ class StackRequirement:
             "min_data_cells": self.min_data_cells(),
             "min_files": self.min_files(),
             "files_per_call": dict(sorted(self.local_files.items())),
+            "files_per_recursive_call": self.per_level_files,
             "recursive": self.recursive,
             "stack_per_recursive_call": self.per_level_slots,
             "calls_per_recursive_call": self.per_level_frames,
@@ -141,13 +148,16 @@ class StackRequirement:
         """Text for the end of a compilation."""
         s0, c0, m0 = self.min_stack_size(), self.min_call_depth(), self.min_data_cells()
         heap = "  PAS_MEM_CELLS counts the frames; the heap (blocks of `new`, buffers of files) needs more cells on top\n"
-        if self.files > FILE_RESERVED or self.local_files:
-            heap += f"  PAS_MAX_FILES >= {self.files} (file objects of `input`, `output` and the files of the main program)"
+        if self.files > FILE_RESERVED or self.per_level_files:
+            heap += f"  PAS_MAX_FILES >= {self.files}"
+            if self.per_level_files:
+                heap += f" + {self.per_level_files} * D"
+            heap += " (file objects of `input`, `output` and the file variables of the active routines"
             if self.local_files:
                 each = ", ".join(f"{n}: {k}" for n, k in sorted(self.local_files.items())[:6])
                 more = ", ..." if len(self.local_files) > 6 else ""
-                heap += f", plus the file objects that every call of these routines takes ({each}{more})"
-            heap += "\n"
+                heap += f"; routines with file variables: {each}{more}"
+            heap += ")\n"
         if not self.recursive:
             return (f"VM resources: VM_THREAD_STACK_SIZE >= {s0} (value stack slots), "
                     f"VM_THREAD_MAX_CALL_DEPTH >= {c0} (call frames), PAS_MEM_CELLS >= {m0} (memory cells)\n" + heap)
@@ -319,13 +329,18 @@ def analyze(module: Module) -> StackRequirement:
     slots: Dict[int, int] = {}
     frames: Dict[int, int] = {}
     cells: Dict[int, int] = {}
+    # a file object is held while the routine that declares the file variable is active, and its entry is taken again
+    # after the routine returns
+    finit = [sum(1 for i in fn.code if i.op == "ffi" and i.a == "FINIT") for fn in fns]
+    files: Dict[int, int] = {}
     groups: List[RecursiveGroup] = []
     for comp in _components(sorted(reach), succ):
         members = set(comp)
         cyclic = len(comp) > 1 or comp[0] in succ[comp[0]]
-        fixed_s = fixed_f = fixed_c = 0
-        level_s = level_f = level_c = 0
+        fixed_s = fixed_f = fixed_c = fixed_x = 0
+        level_s = level_f = level_c = level_x = 0
         for m in comp:
+            fixed_x = max(fixed_x, finit[m])
             fixed_s = max(fixed_s, scans[m].peak)
             fixed_c = max(fixed_c, own[m] + scans[m].peak_cells)
             for e in scans[m].edges:
@@ -334,19 +349,19 @@ def analyze(module: Module) -> StackRequirement:
                     if e.is_call:
                         level_s = max(level_s, e.depth)
                         level_c = max(level_c, e.held + sizes[e.target])
+                        level_x = max(level_x, finit[g])
                         level_f = 1
                 else:
                     fixed_s = max(fixed_s, e.depth + slots[g])
                     fixed_f = max(fixed_f, int(e.is_call) + frames[g])
                     fixed_c = max(fixed_c, own[m] + e.held + cells[g])
+                    fixed_x = max(fixed_x, finit[m] + files[g])
         for m in comp:
-            slots[m], frames[m], cells[m] = fixed_s, fixed_f, fixed_c
+            slots[m], frames[m], cells[m], files[m] = fixed_s, fixed_f, fixed_c, fixed_x
         if cyclic and level_f:
-            groups.append(RecursiveGroup(sorted(scans[m].name for m in comp), level_s, level_f, level_c))
-    # a file object is taken when a block with file variables starts and is never given back
-    finit = [sum(1 for i in fn.code if i.op == "ffi" and i.a == "FINIT") for fn in fns]
+            groups.append(RecursiveGroup(sorted(scans[m].name for m in comp), level_s, level_f, level_c, level_x))
     local_files = {fns[n].name: finit[n] for n in sorted(reach) if n and finit[n]}
-    return StackRequirement(slots[0], frames[0], groups, cells[0], FILE_RESERVED + finit[0], local_files)
+    return StackRequirement(slots[0], frames[0], groups, cells[0], FILE_RESERVED + files[0], local_files)
 
 
 def requirement_or_none(module: Module) -> Optional[StackRequirement]:

@@ -1,0 +1,5 @@
+
+
+*** Runtime error [5]: Value out of range       
+stdint_trap_u8.pas:5: runtime error [P5-3]: Value out of range
+     5 |   d := d - i;

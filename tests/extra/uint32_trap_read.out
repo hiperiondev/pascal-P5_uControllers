@@ -1,0 +1,6 @@
+ 4294967295
+
+
+*** Runtime error [11]: Value read out of range  
+uint32_trap_read.pas:11: runtime error [P5-23]: Value read out of range
+    11 |   read(t, a);

@@ -1,0 +1,6 @@
+ 4294967295
+
+
+*** Runtime error [7]: Arithmetic overflow      
+uint32_trap_add.pas:7: runtime error [P5-20]: Arithmetic overflow
+     7 |   a := a + 1;

@@ -21,6 +21,11 @@ HFI_FN(hal_i2s_init) {
     HFI_B(slave);
     HFI_I(direction);
     HFI_I(port);
+    // an argument that does not fit the type of the HAL parameter is an error, not a wrapped value
+    if (port < 0 || port > UINT8_MAX || bits < 0 || bits > UINT8_MAX || channels < 0 || channels > UINT8_MAX) {
+        hfi_ret(thread, HAL_ERR_INVALID_ARG);
+        return;
+    }
     hal_i2s_config_t cfg = {.port = (uint8_t)port,
                             .direction = (hal_i2s_dir_t)direction,
                             .slave = slave,
@@ -40,6 +45,11 @@ HFI_FN(hal_i2s_init) {
 // function hal_i2s_deinit(port: integer): integer
 HFI_FN(hal_i2s_deinit) {
     HFI_I(port);
+    // an argument that does not fit the type of the HAL parameter is an error, not a wrapped value
+    if (port < 0 || port > UINT8_MAX) {
+        hfi_ret(thread, HAL_ERR_INVALID_ARG);
+        return;
+    }
     hfi_ret(thread, hal_i2s_deinit((uint8_t)port));
 }
 
@@ -50,6 +60,11 @@ HFI_FN(hal_i2s_write) {
     HFI_I(n);
     HFI_I(data);
     HFI_I(port);
+    // an argument that does not fit the type of the HAL parameter is an error, not a wrapped value
+    if (port < 0 || port > UINT8_MAX) {
+        hfi_ret(thread, HAL_ERR_INVALID_ARG);
+        return;
+    }
     uint8_t buf[HFI_BUF_MAX];
     HFI_TRY(hfi_get_bytes(data, n, buf));
     size_t written = 0;
@@ -65,6 +80,11 @@ HFI_FN(hal_i2s_read) {
     HFI_I(n);
     HFI_I(data);
     HFI_I(port);
+    // an argument that does not fit the type of the HAL parameter is an error, not a wrapped value
+    if (port < 0 || port > UINT8_MAX) {
+        hfi_ret(thread, HAL_ERR_INVALID_ARG);
+        return;
+    }
     if (n < 0 || n > HFI_BUF_MAX) {
         pas_trap(TRAP_RANGE);
         return;
