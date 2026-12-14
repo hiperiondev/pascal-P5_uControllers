@@ -4,6 +4,6 @@
 function hal_usb_cdc_init: integer; external 'hal_usb_cdc';
 function hal_usb_cdc_deinit: integer; external 'hal_usb_cdc';
 function hal_usb_cdc_connected(var connected: boolean): integer; external 'hal_usb_cdc';
-function hal_usb_cdc_write(var data: char; n, timeout_ms: integer): integer; external 'hal_usb_cdc';
-function hal_usb_cdc_read(var buf: char; n: integer; var got: integer; timeout_ms: integer): integer; external 'hal_usb_cdc';
+function hal_usb_cdc_write(var data: char; n: integer; timeout_ms: uint32): integer; external 'hal_usb_cdc';
+function hal_usb_cdc_read(var buf: char; n: integer; var got: integer; timeout_ms: uint32): integer; external 'hal_usb_cdc';
 function hal_usb_cdc_available(var count: integer): integer; external 'hal_usb_cdc';

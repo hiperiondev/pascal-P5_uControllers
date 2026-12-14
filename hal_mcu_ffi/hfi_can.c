@@ -21,7 +21,7 @@ static void rx_callback(uint8_t port, void *arg) {
     }
 }
 
-// function hal_can_init(port, tx_pin, rx_pin, bitrate, fd_bitrate, mode: integer): integer
+// function hal_can_init(port, tx_pin, rx_pin: integer; bitrate, fd_bitrate: uint32; mode: integer): integer
 HFI_FN(hal_can_init) {
     HFI_I(mode);
     HFI_U(fd_bitrate);
@@ -44,7 +44,8 @@ HFI_FN(hal_can_deinit) {
     hfi_ret(thread, hal_can_deinit((uint8_t)port));
 }
 
-// function hal_can_send(port, id, flags: integer; var data: char; dlc, timeout_ms: integer): integer
+// function hal_can_send(port: integer; id: uint32; flags: integer; var data: char; dlc: integer;
+//                       timeout_ms: uint32): integer
 HFI_FN(hal_can_send) {
     HFI_U(timeout);
     HFI_I(dlc);
@@ -67,9 +68,8 @@ HFI_FN(hal_can_send) {
     hfi_ret(thread, hal_can_send((uint8_t)port, &f, timeout));
 }
 
-// function hal_can_receive(port: integer; var id, flags, dlc: integer; var data: char; cap, timeout_ms: integer):
-//                          integer
-// At most `cap` data bytes are stored; `dlc` is the length of the frame.
+// function hal_can_receive(port: integer; var id: uint32; var flags, dlc: integer; var data: char; cap: integer;
+//                          timeout_ms: uint32): integer
 HFI_FN(hal_can_receive) {
     HFI_U(timeout);
     HFI_I(cap);
@@ -90,7 +90,7 @@ HFI_FN(hal_can_receive) {
     hfi_ret(thread, st);
 }
 
-// function hal_can_add_filter(port, id, mask: integer; extended: boolean): integer
+// function hal_can_add_filter(port: integer; id, mask: uint32; extended: boolean): integer
 HFI_FN(hal_can_add_filter) {
     HFI_B(ext);
     HFI_U(mask);
@@ -105,7 +105,7 @@ HFI_FN(hal_can_clear_filters) {
     hfi_ret(thread, hal_can_clear_filters((uint8_t)port));
 }
 
-// function hal_can_get_status(port: integer; var state, tx_errors, rx_errors, rx_pending: integer): integer
+// function hal_can_get_status(port: integer; var state: integer; var tx_errors, rx_errors, rx_pending: uint32): integer
 HFI_FN(hal_can_get_status) {
     HFI_I(pending_addr);
     HFI_I(rxe_addr);
@@ -144,7 +144,7 @@ HFI_FN(hal_can_disable_rx_count) {
     hfi_ret(thread, hal_can_set_rx_callback((uint8_t)port, NULL, NULL));
 }
 
-// function hal_can_rx_count(port: integer): integer
+// function hal_can_rx_count(port: integer): uint32
 HFI_FN(hal_can_rx_count) {
     HFI_I(port);
     pas_push_int(thread, (port >= 0 && port < CAN_MAX) ? (int32_t)hfi_counter_take(&g_rx[port]) : 0);
@@ -152,22 +152,24 @@ HFI_FN(hal_can_rx_count) {
 
 static const pas_ext_entry_t k_entries[] = {
     HFI_E("hal_can", hal_can_init,
-          "function hal_can_init(port, tx_pin, rx_pin, bitrate, fd_bitrate, mode: integer): integer"),
+          "function hal_can_init(port, tx_pin, rx_pin: integer; bitrate, fd_bitrate: uint32; mode: integer): integer"),
     HFI_E("hal_can", hal_can_deinit, "function hal_can_deinit(port: integer): integer"),
     HFI_E("hal_can", hal_can_send,
-          "function hal_can_send(port, id, flags: integer; var data: char; dlc, timeout_ms: integer): integer"),
+          "function hal_can_send(port: integer; id: uint32; flags: integer; var data: char; dlc: integer; timeout_ms: "
+          "uint32): integer"),
     HFI_E("hal_can", hal_can_receive,
-          "function hal_can_receive(port: integer; var id, flags, dlc: integer; var data: char; cap, timeout_ms: "
-          "integer): integer"),
+          "function hal_can_receive(port: integer; var id: uint32; var flags, dlc: integer; var data: char; cap: "
+          "integer; timeout_ms: uint32): integer"),
     HFI_E("hal_can", hal_can_add_filter,
-          "function hal_can_add_filter(port, id, mask: integer; extended: boolean): integer"),
+          "function hal_can_add_filter(port: integer; id, mask: uint32; extended: boolean): integer"),
     HFI_E("hal_can", hal_can_clear_filters, "function hal_can_clear_filters(port: integer): integer"),
     HFI_E("hal_can", hal_can_get_status,
-          "function hal_can_get_status(port: integer; var state, tx_errors, rx_errors, rx_pending: integer): integer"),
+          "function hal_can_get_status(port: integer; var state: integer; var tx_errors, rx_errors, rx_pending: "
+          "uint32): integer"),
     HFI_E("hal_can", hal_can_recover, "function hal_can_recover(port: integer): integer"),
     HFI_E("hal_can", hal_can_enable_rx_count, "function hal_can_enable_rx_count(port: integer): integer"),
     HFI_E("hal_can", hal_can_disable_rx_count, "function hal_can_disable_rx_count(port: integer): integer"),
-    HFI_E("hal_can", hal_can_rx_count, "function hal_can_rx_count(port: integer): integer"),
+    HFI_E("hal_can", hal_can_rx_count, "function hal_can_rx_count(port: integer): uint32"),
 };
 
 void hfi_register_can(void) {

@@ -4,8 +4,8 @@
 
 #if HFI_WITH_FLASH
 
-// function hal_flash_get_info(region: integer; var size, erase_size, write_size, erased_value: integer; var
-//                             read_only: boolean): integer
+// function hal_flash_get_info(region: integer; var size, erase_size, write_size, erased_value: uint32;
+//                             var read_only: boolean): integer
 HFI_FN(hal_flash_get_info) {
     HFI_I(ro_addr);
     HFI_I(erased_addr);
@@ -23,7 +23,7 @@ HFI_FN(hal_flash_get_info) {
     hfi_ret(thread, st);
 }
 
-// function hal_flash_read(region, offset: integer; var data: char; n: integer): integer
+// function hal_flash_read(region: integer; offset: uint32; var data: char; n: integer): integer
 HFI_FN(hal_flash_read) {
     HFI_I(n);
     HFI_I(data);
@@ -39,7 +39,7 @@ HFI_FN(hal_flash_read) {
     hfi_ret(thread, st);
 }
 
-// function hal_flash_write(region, offset: integer; var data: char; n: integer): integer
+// function hal_flash_write(region: integer; offset: uint32; var data: char; n: integer): integer
 HFI_FN(hal_flash_write) {
     HFI_I(n);
     HFI_I(data);
@@ -50,7 +50,7 @@ HFI_FN(hal_flash_write) {
     hfi_ret(thread, hal_flash_write((uint8_t)region, offset, buf, (size_t)n));
 }
 
-// function hal_flash_erase(region, offset, n: integer): integer
+// function hal_flash_erase(region: integer; offset, n: uint32): integer
 HFI_FN(hal_flash_erase) {
     HFI_U(n);
     HFI_U(offset);
@@ -60,13 +60,13 @@ HFI_FN(hal_flash_erase) {
 
 static const pas_ext_entry_t k_entries[] = {
     HFI_E("hal_flash", hal_flash_get_info,
-          "function hal_flash_get_info(region: integer; var size, erase_size, write_size, erased_value: integer; var "
+          "function hal_flash_get_info(region: integer; var size, erase_size, write_size, erased_value: uint32; var "
           "read_only: boolean): integer"),
     HFI_E("hal_flash", hal_flash_read,
-          "function hal_flash_read(region, offset: integer; var data: char; n: integer): integer"),
+          "function hal_flash_read(region: integer; offset: uint32; var data: char; n: integer): integer"),
     HFI_E("hal_flash", hal_flash_write,
-          "function hal_flash_write(region, offset: integer; var data: char; n: integer): integer"),
-    HFI_E("hal_flash", hal_flash_erase, "function hal_flash_erase(region, offset, n: integer): integer"),
+          "function hal_flash_write(region: integer; offset: uint32; var data: char; n: integer): integer"),
+    HFI_E("hal_flash", hal_flash_erase, "function hal_flash_erase(region: integer; offset, n: uint32): integer"),
 };
 
 void hfi_register_flash(void) {

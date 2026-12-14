@@ -14,13 +14,13 @@ sets, calls and returns, packed code, and external routines.
 | Group | Identifier | Services | Predefined routines and operations |
 |-------|-----------|----------|-------------------------------------|
 | `math` | 0 | `SQRT SIN COS EXP LN ARCTAN` | `sqrt`, `sin`, `cos`, `exp`, `ln`, `arctan` |
-| `real` | 1 | `TOREAL TRUNC ROUND RDIV RCONST RADD RSUB RMUL NEGR RELR ABSR SQRR` | the type `real`: `trunc`, `round`, `/`, real constants, `+ - *` and comparison of reals, `abs` and `sqr` of a real, the conversion of an integer operand to real |
-| `arith` | 2 | `ABSI SQRI ODD` | `abs` and `sqr` of an integer, `odd` |
+| `real` | 1 | `TOREAL UTOREAL TRUNC ROUND RDIV RCONST RADD RSUB RMUL NEGR RELR ABSR SQRR` | the type `real`: `trunc`, `round`, `/`, real constants, `+ - *` and comparison of reals, `abs` and `sqr` of a real, the conversion of an integer or `uint32` operand to real |
+| `arith` | 2 | `ABSI SQRI ODD UADD USUB UMUL UDIV UMOD USQR UCMP` | `abs` and `sqr` of an integer, `odd`, and the checked arithmetic and the comparison of `uint32` |
 | `ordinal` | 3 | `CHR SUCC PRED` | `chr`, `succ`, `pred`, with their range checks (`ord` is the identity: it needs no service) |
 | `heap` | 4 | `NEW NEWT DISPOSE DISPT` | `new(p)`, `new(p, c1, ...)`, `dispose(p)`, `dispose(p, c1, ...)`, with the reuse of disposed blocks and the check of variant tags |
 | `pack` | 5 | `PACK UNPACK` | `pack`, `unpack` |
 | `file` | 6 | `FINIT STDFILE EXTFILE RESET REWRITE GET PUT EOF FBGET FBSET FBADDR FBREF FILEPUT FILEGET` | file objects: `reset`, `rewrite`, `get`, `put`, `eof`, the buffer variable `f^`, typed files (`file of T`), the standard files and files bound to host files |
-| `text` | 7 | `EOLN PAGE WR_INT WR_CHAR WR_BOOL WR_STR WR_ARR WR_NL RD_INT RD_CHAR RD_LN` | `read`, `readln`, `write`, `writeln`, `page`, `eoln` on integers, characters, booleans, strings and packed arrays of characters |
+| `text` | 7 | `EOLN PAGE WR_INT WR_UINT WR_CHAR WR_BOOL WR_STR WR_ARR WR_NL RD_INT RD_UINT RD_CHAR RD_LN` | `read`, `readln`, `write`, `writeln`, `page`, `eoln` on integers, `uint32`, characters, booleans, strings and packed arrays of characters |
 | `realio` | 8 | `WR_REAL RD_REAL` | the real format of `write` (`x:w:f`, floating point) and `read` of a real |
 
 `text` uses the code of `file`, and `realio` the one of `text`. The groups that a group uses are added to the set that
@@ -33,7 +33,7 @@ services: `read(x); write(x:8:2)` needs `realio`, `text` and `file`, and no `rea
 
 What the compiler counts is the code that it generates, after the optimizer and the packer. A construction can bring in
 a group that its source does not name: the optimizer turns `x * x` of a variable into `SQRI`, so such a program needs
-`arith`.
+`arith`, and the conversion between `integer` and `uint32` is a range check of the core.
 
 ## Where the groups are defined
 

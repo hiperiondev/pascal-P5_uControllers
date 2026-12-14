@@ -3,7 +3,7 @@ from typing import List, Optional, Set
 
 from . import nodes as N
 from . import ptypes as T
-from .parse_expr import is_int, is_real, simple_scalar
+from .parse_expr import is_int, is_integral, is_real, is_uint, simple_scalar
 from .parse_std import StdParser
 from .parser_base import STATBEG
 from .symtab import FIELD, FUNC, KONST, PROC, VARS, WITH, Ident, Scope
@@ -197,8 +197,10 @@ class StmtParser(StdParser):
                 self.error(146, "files cannot be assigned")
                 return N.Empty(line)
             return N.Assign(target, value, line)
-        if is_real(lt) and is_int(rt):
+        if is_real(lt) and is_integral(rt):
             return N.Assign(target, self.to_real(value), line)
+        if is_integral(lt) and is_integral(rt):
+            return N.Assign(target, self.coerce(lt, value), line)
         self.error(129, f"cannot assign a value of type {T.type_name(rt)} to a variable of type "
                    f"{T.type_name(lt)}", hint=self.assign_hint(lt, rt))
         return N.Empty(line)
@@ -341,7 +343,7 @@ class StmtParser(StdParser):
                 while True:
                     lsp3, value = self.constant(fsys | {"comma", "colon"})
                     if lsp is not None and lsp3 is not None:
-                        if T.comptypes(lsp, lsp3):
+                        if T.comptypes(lsp, lsp3) or self.label_fits(lsp, lsp3, value):
                             if value in seen:
                                 self.error(156, f"the case label {T.const_text(value, lsp)} appears twice")
                             seen.add(value)
@@ -371,6 +373,15 @@ class StmtParser(StdParser):
         node = N.Case(sel, arms, line, default)
         node.end_line = end_line
         return node
+
+    @staticmethod
+    def label_fits(selector: T.Type, label: T.Type, value: int) -> bool:
+        """True when an integer label and a uint32 selector (or the other way round) are compatible: the label
+        must lie in the range of the selector."""
+        if not (is_integral(selector) and is_integral(label)):
+            return False
+        lo, hi = T.bounds(T.host_type(selector))
+        return lo <= value <= hi
 
     def while_statement(self, fsys: Set[str]) -> N.Stmt:
         line = self.tok.line
@@ -429,7 +440,7 @@ class StmtParser(StdParser):
         if self.sy == "becomes":
             self.insymbol()
             start = self.expression(fsys | {"tosy", "downtosy", "dosy"})
-            self.check_for_bound(ty, start)
+            start = self.check_for_bound(ty, start)
         else:
             self.error(51)
             self.skip(fsys | {"tosy", "downtosy", "dosy"})
@@ -438,7 +449,7 @@ class StmtParser(StdParser):
             down = self.sy == "downtosy"
             self.insymbol()
             stop = self.expression(fsys | {"dosy"})
-            self.check_for_bound(ty, stop)
+            stop = self.check_for_bound(ty, stop)
         else:
             self.error(55)
             self.skip(fsys | {"dosy"})
@@ -456,12 +467,17 @@ class StmtParser(StdParser):
             lcp.threat = saved
         return N.For(var, start, stop, down, body, line)
 
-    def check_for_bound(self, ty: Optional[T.Type], e: N.Expr) -> None:
+    def check_for_bound(self, ty: Optional[T.Type], e: N.Expr) -> N.Expr:
+        """Check the type of a bound of a `for` loop; an integer bound of a uint32 variable (or the other way round)
+        is converted."""
         if ty is None or e.ty is None:
-            return
+            return e
+        if is_integral(ty) and is_integral(e.ty) and is_uint(ty) != is_uint(e.ty):
+            return self.coerce(ty, e)
         if not T.comptypes(ty, e.ty) or T.host_type(e.ty) is T.REALPTR:
             self.error(145, f"the loop bound has type {T.type_name(e.ty)}, the control variable has "
                        f"type {T.type_name(ty)}")
+        return e
 
     def with_statement(self, fsys: Set[str]) -> N.Stmt:
         line = self.tok.line

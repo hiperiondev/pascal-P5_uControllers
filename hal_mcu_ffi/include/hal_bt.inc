@@ -4,6 +4,6 @@
 function hal_bt_spp_init(var name: char; n: integer): integer; external 'hal_bt';
 function hal_bt_spp_deinit: integer; external 'hal_bt';
 function hal_bt_spp_connected(var connected: boolean): integer; external 'hal_bt';
-function hal_bt_spp_write(var data: char; n, timeout_ms: integer): integer; external 'hal_bt';
-function hal_bt_spp_read(var buf: char; n: integer; var got: integer; timeout_ms: integer): integer; external 'hal_bt';
+function hal_bt_spp_write(var data: char; n: integer; timeout_ms: uint32): integer; external 'hal_bt';
+function hal_bt_spp_read(var buf: char; n: integer; var got: integer; timeout_ms: uint32): integer; external 'hal_bt';
 function hal_bt_spp_available(var count: integer): integer; external 'hal_bt';

@@ -3,7 +3,7 @@ from typing import Callable, Optional
 
 from . import nodes as N
 from . import ptypes as T
-from .irgen_base import INT_DEFAULT
+from .irgen_base import INT_DEFAULT, wrap32
 from .irgen_expr import ExprGen
 from .ir import LabelArg
 from .layout import SET_CELLS, cells, field_offset, is_aggregate, is_real, is_set
@@ -195,6 +195,10 @@ class StmtGen(ExprGen):
         end, top = self.new_label("fend"), self.new_label("ftop")
         start = self.static_value(s.start, v.ty)
         stop = self.static_value(s.stop, v.ty)
+        # the loop counts with signed comparisons, so the bounds of a uint32 variable must not exceed maxint
+        unsigned = T.host_type(v.ty) is T.UINTPTR
+        start = None if unsigned and start is not None and start > T.MAXINT else start
+        stop = None if unsigned and stop is not None and stop > T.MAXINT else stop
         # A bound that is not a constant is evaluated once and kept in a temporary cell.
         t0 = t1 = None
         self.set_line(s.start)
@@ -202,12 +206,14 @@ class StmtGen(ExprGen):
             t0 = self.new_temp()
             self.gen_expr(s.start)
             self.check_value(v.ty, s.start)
+            self.check_loop_bound(unsigned)
             self.ffi("STV", t0)
         self.set_line(s.stop)
         if stop is None:
             t1 = self.new_temp()
             self.gen_expr(s.stop)
             self.check_value(v.ty, s.stop)
+            self.check_loop_bound(unsigned)
             self.ffi("STV", t1)
 
         def push_start() -> None:
@@ -236,6 +242,11 @@ class StmtGen(ExprGen):
         # the control variable is undefined after the loop
         self.ffi("UNDEFV", self.loc(v.sym))
 
+    def check_loop_bound(self, unsigned: bool) -> None:
+        """A bound of the loop of a uint32 variable must lie in 0..maxint."""
+        if unsigned:
+            self.ffi("CHK", self.module.table(0, T.MAXINT, TRAP["RANGE"]))
+
     def static_value(self, e: N.Expr, target: Optional[T.Type]) -> Optional[int]:
         """The value of a constant ordinal expression that needs no run-time check, else None."""
         value = self.const_int(e)
@@ -253,7 +264,7 @@ class StmtGen(ExprGen):
         self.gen_expr(s.sel)
         self.ffi("STV", tmp)
         arm_labels = [self.new_label("arm") for _ in s.arms]
-        targets = sorted((value, lab) for (labels, _), lab in zip(s.arms, arm_labels) for value in labels)
+        targets = sorted((wrap32(value), lab) for (labels, _), lab in zip(s.arms, arm_labels) for value in labels)
 
         def compare(items) -> None:
             for value, lab in items:
@@ -565,7 +576,8 @@ class StmtGen(ExprGen):
             self.gen_file(f, 1)
             self.gen_expr(e)
             width()
-            self.ffi("WR_CHAR" if h is T.CHARPTR else "WR_BOOL" if h is T.BOOLPTR else "WR_INT")
+            self.ffi("WR_CHAR" if h is T.CHARPTR else "WR_BOOL" if h is T.BOOLPTR
+                     else "WR_UINT" if h is T.UINTPTR else "WR_INT")
 
     def std_read(self, s: N.StdProc) -> None:
         f = s.args[0]
@@ -574,7 +586,8 @@ class StmtGen(ExprGen):
             h = T.host_type(v.ty)
             self.set_line(v)
             if textfile:
-                svc = "RD_REAL" if h is T.REALPTR else "RD_CHAR" if h is T.CHARPTR else "RD_INT"
+                svc = ("RD_REAL" if h is T.REALPTR else "RD_CHAR" if h is T.CHARPTR
+                       else "RD_UINT" if h is T.UINTPTR else "RD_INT")
 
                 def val(svc=svc, v=v):
                     self.gen_file(f)

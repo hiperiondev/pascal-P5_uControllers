@@ -5,7 +5,8 @@ const
   pin_out = 3;
   pin_in = 4;
 var
-  st, level, value, n: integer;
+  st, level, n: integer;
+  value: uint32;
   b: boolean;
 {$include 'hal_gpio.inc'}
 

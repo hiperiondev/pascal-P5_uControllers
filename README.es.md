@@ -83,6 +83,8 @@ El proyecto gira en torno a una idea: **una cadena de herramientas Pascal para c
 - **Extensiones más allá de ISO 7185** (todas opcionales; ninguna rompe un programa estándar):
   - `case` con cláusula por defecto (`otherwise` o `default`).
   - Rutinas `external`: llaman a funciones del host escritas en C como procedimientos y funciones normales de Pascal.
+  - El tipo predeclarado `uint32` (0 a 4294967295), el tipo de todos los valores de 32 bits sin signo de la HAL.
+  - Expresiones constantes en declaraciones `const`, subrangos (`0..n - 1`), etiquetas de `case` y etiquetas de variante.
   - Operaciones de bits sobre palabras de 32 bits mediante la HAL (`hal_bit_and`, `hal_bit_shl`, `hal_bit_rol`,
     `hal_bit_count`, …).
 
@@ -292,10 +294,43 @@ en ejecución P5-3, como en el estándar.
 
 **Las rutinas `external`** llaman a funciones C del host; ver la [sección 13](#13-llamar-a-c-desde-pascal-rutinas-external).
 
+**Expresiones constantes.** Una constante de una declaración `const`, un límite de subrango, una etiqueta de `case` y la
+constante de etiqueta de una variante pueden ser una expresión de constantes: `+ - * / div mod`, `and`, `or`, `not`, los
+operadores relacionales, paréntesis y las funciones `abs`, `sqr`, `odd`, `ord`, `chr`, `succ`, `pred`, `trunc` y `round`.
+Un valor que no se puede calcular (una división por cero, un operando que no es constante) es el error 401.
+
+```pascal
+const n = 8;
+      last = n * 2 - 1;
+type  index = 0..n - 1;
+      wide  = -n..n;
+var   a: array [index] of integer;
+```
+
+Un subrango cuyo límite inferior empieza por `(` se lee como un enumerado; escribe `0 + (a - b)..n` en lugar de
+`(a - b)..n`.
+
+**El tipo `uint32`.** Un tipo escalar predeclarado con los valores 0 a 4294967295. Ocupa una celda y guarda el patrón de
+bits de una palabra de 32 bits, así que es el tipo de los valores sin signo de la HAL (`hal_millis`, las operaciones de
+bits, `hal_crc32_update`, los contadores de las interrupciones, ...). Un literal entero hasta 4294967295 tiene el tipo
+`uint32` cuando supera `maxint`.
+
+- `+ - * div mod`, `sqr`, `abs`, `succ`, `pred`, las comparaciones, `read` y `write` (con ancho de campo) funcionan sobre
+  `uint32` con semántica sin signo; un desbordamiento, un resultado menor que 0 y una división por cero son errores en
+  ejecución, como con `integer`.
+- Un `integer` se convierte en `uint32` y al revés allí donde se asigna un valor, se pasa por valor, se compara, es
+  operando, índice, límite de `for` o etiqueta de `case`. La conversión se comprueba: un `integer` negativo o un `uint32`
+  mayor que `maxint` es el error en ejecución «Value out of range» (una constante se comprueba al compilar, error 203).
+  Un `uint32` mezclado con un `real` se convierte en `real`.
+- Un parámetro `var` exige el tipo exacto: una variable `integer` no se puede pasar a un `var x: uint32`.
+- `uint32` no tiene menos unario y no puede ser el tipo de índice de un array ni el tipo base de un conjunto. Un subrango
+  de `uint32` termina en `maxint` o menos, salvo `0..4294967295`, que es el propio `uint32`.
+- La variable de control y los límites de un bucle `for` sobre un `uint32` deben quedar entre 0 y `maxint`.
+
 **Operaciones de bits.** ISO 7185 no tiene `and`/`or`/`shl` sobre enteros, así que el módulo de la HAL `hal_sys` ofrece
 `hal_bit_and`, `hal_bit_or`, `hal_bit_xor`, `hal_bit_not`, `hal_bit_shl`, `hal_bit_shr`, `hal_bit_sar`, `hal_bit_rol`,
 `hal_bit_ror`, `hal_bit_test`, `hal_bit_set`, `hal_bit_clear`, `hal_bit_toggle`, `hal_bit_extract`, `hal_bit_insert` y
-`hal_bit_count` sobre palabras de 32 bits.
+`hal_bit_count` sobre palabras de 32 bits de tipo `uint32`.
 
 ### Opciones del compilador
 
@@ -314,7 +349,6 @@ selecciona explícitamente.
 | Intento | Qué ocurre |
 |---------|------------|
 | Una sección `var` después de una rutina | Error de sintaxis P5-6; el orden es `label`, `const`, `type`, `var`, rutinas |
-| `0..n - 1` como subrango | Error P5-6; las constantes no admiten expresiones |
 | Una variable de tipo procedimiento | No existe; pasa la rutina como parámetro |
 | `f(x)` como sentencia, siendo `f` una función | Error de compilación; asigna el resultado |
 | `(n > 0) and (x[n] = 0)` con `n = 0` | Error de rango en ejecución; **no hay evaluación en cortocircuito** |
@@ -322,7 +356,8 @@ selecciona explícitamente.
 | `'abc'` asignado a `packed array [1..5] of char` | Error de tipo P5-129; el literal debe tener exactamente 5 caracteres |
 | `maxint + 1` | «Arithmetic overflow» en ejecución |
 | Leer una variable `for` después del bucle | «Undefined location access» |
-| Valores `uint32` de la HAL | Llegan como enteros con signo; un valor de 2³¹ o más aparece negativo |
+| `integer` y `uint32` en una expresión | El operando `integer` se convierte; un valor negativo es el error en ejecución «Value out of range» |
+| Una variable `integer` como argumento `var` de un parámetro `uint32` | Error P5-199; un argumento `var` exige el tipo exacto |
 
 ---
 
@@ -385,7 +420,8 @@ build/runtime/runvm64 build/programa.bin build/programa.map
   cifras significativas.
 - Los ficheros tipados guardan un byte de etiqueta más 4 bytes por celda (8 con `--real64`), así que un fichero tipado de
   un ancho no puede leerlo un programa del otro.
-- La aritmética entera es de 32 bits en ambos modos, con detección de desbordamiento.
+- La aritmética entera es de 32 bits en ambos modos, con detección de desbordamiento. Lo mismo vale para `uint32`, cuyo
+  valor es el patrón de 32 bits de una celda leído sin signo.
 
 ---
 
@@ -400,13 +436,13 @@ conjunto en la cabecera de la imagen y `runvm` enlaza únicamente esos grupos.
 | Grupo | Rutinas y operaciones |
 |-------|-----------------------|
 | `math` | `sqrt`, `sin`, `cos`, `exp`, `ln`, `arctan` |
-| `real` | el tipo `real`: `trunc`, `round`, `/`, constantes reales, `+ - *` y comparaciones de reales, `abs` y `sqr` de un real |
-| `arith` | `abs` y `sqr` de un entero, `odd` |
+| `real` | el tipo `real`: `trunc`, `round`, `/`, constantes reales, `+ - *` y comparaciones de reales, `abs` y `sqr` de un real, un `uint32` convertido a real |
+| `arith` | `abs` y `sqr` de un entero, `odd`, aritmética y comparación de `uint32` |
 | `ordinal` | `chr`, `succ`, `pred` (con comprobación de rango) |
 | `heap` | `new`, `dispose` (con reutilización de bloques liberados y comprobación de etiquetas de variante) |
 | `pack` | `pack`, `unpack` |
 | `file` | `reset`, `rewrite`, `get`, `put`, `eof`, la variable de buffer `f^`, ficheros tipados, ficheros estándar |
-| `text` | `read`, `readln`, `write`, `writeln`, `page`, `eoln` |
+| `text` | `read`, `readln`, `write`, `writeln` (enteros, `uint32`, caracteres, booleanos, cadenas), `page`, `eoln` |
 | `realio` | el formato de reales de `write` (`x:w:f`) y `read` de un real |
 
 `text` usa `file`, y `realio` usa `text`. El **núcleo** (variables, marcos, comprobaciones de rango, `+ - * div mod` de
@@ -518,6 +554,7 @@ procedure nombre(parámetros);       external 'módulo' ['símbolo'];
 | Parámetro | Se pasa como | La función C lo lee con |
 |-----------|--------------|--------------------------|
 | `integer`, subrango, `char`, `boolean`, enumerado | un entero en la pila | `pas_pop_int()` |
+| `uint32` | el patrón de bits de la palabra en la pila | `(uint32_t)pas_pop_int()` |
 | `real` | un real (`pas_real_t`) | `pas_pop_real()` |
 | cualquier parámetro `var` | la dirección de la variable | `pas_pop_int()`, luego `pas_ext_get_*()` / `pas_ext_put_*()` |
 | puntero | la dirección | `pas_pop_int()` |
@@ -618,8 +655,9 @@ HAL_DUMMY_TRACE=gpio build/hal_mcu_ffi/runvm_hal --plain build/blink.bin build/b
 | resultado `hal_status_t` | resultado `integer` de una función: 0 es `hal_ok`, los valores negativos son `hal_err_*` |
 | valor devuelto por un puntero | un parámetro `var` después de los argumentos |
 | `bool` | `boolean` |
-| `uint8_t`, `uint16_t`, `uint32_t`, enumeraciones | `integer` |
-| `uint64_t` (`hal_time_us`) | dos enteros, primero la palabra alta |
+| `uint32_t` | `uint32` (0 a 4294967295) |
+| `uint8_t`, `uint16_t`, enumeraciones | `integer` |
+| `uint64_t` (`hal_time_us`) | dos palabras `uint32`, primero la palabra alta |
 | buffer + longitud | `var data: char; n: integer` (primer elemento de un `array of char` no empaquetado y la cuenta) |
 | estructura de configuración | sus campos como argumentos separados |
 | objetos que la HAL guarda en una estructura (dispositivo SPI, ADC, PWM, temporizador, …) | un **handle**: un entero desde 1 (0 nunca es válido) |
@@ -708,7 +746,7 @@ El procedimiento paso a paso está en [`_run_test/README.md`](_run_test/README.m
 |---------|---------------|
 | `python3 tests/standard.py [--real64] [--opt N] [--jobs N] [-v]` | La **suite estándar ISO 7185**: **pasan 428 de 428** (80 programas válidos producen la salida esperada; 348 programas inválidos se rechazan con exactamente los errores esperados) en todos los niveles de optimización, con reales de 32 bits y con `--real64` |
 | `python3 tests/unit.py` | Pruebas unitarias de cada fase, del cargador de `runvm`, de la salida en ensamblador (reensamblada y comparada byte a byte) y de las reglas de arquitectura (el front end no importa el back end, …) |
-| `python3 tests/extra.py` | Programas de regresión fuera de la suite estándar: ficheros de registros y conjuntos, reales en cada ancho, límites de `int32`, variantes superpuestas, recursión profunda, `goto` fuera de un `with`, el optimizador, rutinas `external`, … |
+| `python3 tests/extra.py` | Programas de regresión fuera de la suite estándar: ficheros de registros y conjuntos, reales en cada ancho, límites de `int32`, `uint32` y expresiones constantes, variantes superpuestas, recursión profunda, `goto` fuera de un `with`, el optimizador, rutinas `external`, … |
 | `python3 tests/bench.py` | Benchmarks con salida esperada, pasos de VM y tiempo |
 | `python3 tests/stackcheck.py` | Construye la VM con **exactamente** los tamaños que informa `p5c`, ejecuta el programa y comprueba que con una unidad menos se desborda |
 | `python3 tests/groups.py` | Construye un runner con exactamente los grupos de cada programa y comprueba que un runner sin un grupo rechaza los programas que lo necesitan |
@@ -772,6 +810,8 @@ referencia `pcom.pas` se compila con `p5c` y, ejecutado en la VM, compila varios
 - Un `goto` fuera de una rutina en medio de una expresión de conjuntos mantiene reservados los conjuntos temporales de esa
   expresión hasta que termina el programa.
 - Las partes variantes anidadas se disponen una tras otra en lugar de superponerse.
+- `uint32` no tiene menos unario, no puede indexar un array ni ser el tipo base de un conjunto, y un bucle `for` sobre él
+  necesita límites entre 0 y `maxint`. Un valor de 64 bits de la HAL (`hal_time_us`) son dos palabras `uint32`.
 - El intérprete de referencia `pint.pas` no se ejecuta en esta VM: guarda los valores como bytes mediante registros con
   variantes, mientras que una celda de este modelo de memoria contiene un valor completo.
 - Los datos de Pascal viven en la memoria del runtime (una celda ocupa 5 bytes), porque la VM solo tiene 128 globales y no

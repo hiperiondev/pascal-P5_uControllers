@@ -24,7 +24,6 @@ HFI_FN(hal_system_get_reset_cause) {
 }
 
 // function hal_system_get_uid(var uid: char; var len: integer): integer
-// `len` holds the capacity of `uid` on entry and the length of the identifier on return.
 HFI_FN(hal_system_get_uid) {
     HFI_I(len_a);
     HFI_I(uid_a);
@@ -42,7 +41,7 @@ HFI_FN(hal_system_get_uid) {
     hfi_ret(thread, st);
 }
 
-// function hal_system_get_info(var flash_bytes, ram_bytes, cores: integer): integer
+// function hal_system_get_info(var flash_bytes, ram_bytes: uint32; var cores: integer): integer
 HFI_FN(hal_system_get_info) {
     HFI_I(cores_a);
     HFI_I(ram_a);
@@ -55,12 +54,12 @@ HFI_FN(hal_system_get_info) {
     hfi_ret(thread, st);
 }
 
-// function hal_system_cpu_freq_hz: integer
+// function hal_system_cpu_freq_hz: uint32
 HFI_FN(hal_system_cpu_freq_hz) {
     pas_push_int(thread, (int32_t)hal_system_cpu_freq_hz());
 }
 
-// function hal_system_set_cpu_freq_hz(hz: integer): integer
+// function hal_system_set_cpu_freq_hz(hz: uint32): integer
 HFI_FN(hal_system_set_cpu_freq_hz) {
     HFI_U(hz);
     hfi_ret(thread, hal_system_set_cpu_freq_hz(hz));
@@ -78,7 +77,7 @@ HFI_FN(hal_sleep_wakeup_pin) {
     hfi_ret(thread, hal_sleep_wakeup_pin((hal_pin_t)pin, (hal_wake_edge_t)edge));
 }
 
-// function hal_sleep_wakeup_timer(ms: integer): integer
+// function hal_sleep_wakeup_timer(ms: uint32): integer
 HFI_FN(hal_sleep_wakeup_timer) {
     HFI_U(ms);
     hfi_ret(thread, hal_sleep_wakeup_timer(ms));
@@ -99,7 +98,7 @@ HFI_FN(hal_system_get_wake_source) {
     hfi_ret(thread, st);
 }
 
-// function hal_system_retained_get(index: integer; var value: integer): integer
+// function hal_system_retained_get(index: integer; var value: uint32): integer
 HFI_FN(hal_system_retained_get) {
     HFI_I(addr);
     HFI_I(index);
@@ -109,20 +108,20 @@ HFI_FN(hal_system_retained_get) {
     hfi_ret(thread, st);
 }
 
-// function hal_system_retained_set(index, value: integer): integer
+// function hal_system_retained_set(index: integer; value: uint32): integer
 HFI_FN(hal_system_retained_set) {
     HFI_U(value);
     HFI_I(index);
     hfi_ret(thread, hal_system_retained_set((uint8_t)index, value));
 }
 
-// function hal_system_jump(address: integer): integer
+// function hal_system_jump(address: uint32): integer
 HFI_FN(hal_system_jump) {
     HFI_U(address);
     hfi_ret(thread, hal_system_jump((uintptr_t)address));
 }
 
-// function hal_crc32_update(crc: integer; var data: char; n: integer): integer
+// function hal_crc32_update(crc: uint32; var data: char; n: integer): uint32
 HFI_FN(hal_crc32_update) {
     HFI_I(n);
     HFI_I(data);
@@ -173,99 +172,99 @@ HFI_FN(hal_crc8_maxim_update) {
     pas_push_int(thread, hal_crc8_maxim_update((uint8_t)crc, buf, (size_t)n));
 }
 
-// The bit operations of the HAL take and return a 32-bit word as an `integer`; a value of 2^31 or more is negative.
+// The bit operations of the HAL take and return a 32-bit word as a `uint32`.
 
-// function hal_bit_and(a, b: integer): integer
+// function hal_bit_and(a, b: uint32): uint32
 HFI_FN(hal_bit_and) {
     HFI_U(b);
     HFI_U(a);
     pas_push_int(thread, (int32_t)hal_bit_and(a, b));
 }
 
-// function hal_bit_or(a, b: integer): integer
+// function hal_bit_or(a, b: uint32): uint32
 HFI_FN(hal_bit_or) {
     HFI_U(b);
     HFI_U(a);
     pas_push_int(thread, (int32_t)hal_bit_or(a, b));
 }
 
-// function hal_bit_xor(a, b: integer): integer
+// function hal_bit_xor(a, b: uint32): uint32
 HFI_FN(hal_bit_xor) {
     HFI_U(b);
     HFI_U(a);
     pas_push_int(thread, (int32_t)hal_bit_xor(a, b));
 }
 
-// function hal_bit_not(v: integer): integer
+// function hal_bit_not(v: uint32): uint32
 HFI_FN(hal_bit_not) {
     HFI_U(v);
     pas_push_int(thread, (int32_t)hal_bit_not(v));
 }
 
-// function hal_bit_shl(v, n: integer): integer
+// function hal_bit_shl(v, n: uint32): uint32
 HFI_FN(hal_bit_shl) {
     HFI_U(n);
     HFI_U(v);
     pas_push_int(thread, (int32_t)hal_bit_shl(v, n));
 }
 
-// function hal_bit_shr(v, n: integer): integer
+// function hal_bit_shr(v, n: uint32): uint32
 HFI_FN(hal_bit_shr) {
     HFI_U(n);
     HFI_U(v);
     pas_push_int(thread, (int32_t)hal_bit_shr(v, n));
 }
 
-// function hal_bit_sar(v, n: integer): integer
+// function hal_bit_sar(v, n: uint32): uint32
 HFI_FN(hal_bit_sar) {
     HFI_U(n);
     HFI_U(v);
     pas_push_int(thread, (int32_t)hal_bit_sar(v, n));
 }
 
-// function hal_bit_rol(v, n: integer): integer
+// function hal_bit_rol(v, n: uint32): uint32
 HFI_FN(hal_bit_rol) {
     HFI_U(n);
     HFI_U(v);
     pas_push_int(thread, (int32_t)hal_bit_rol(v, n));
 }
 
-// function hal_bit_ror(v, n: integer): integer
+// function hal_bit_ror(v, n: uint32): uint32
 HFI_FN(hal_bit_ror) {
     HFI_U(n);
     HFI_U(v);
     pas_push_int(thread, (int32_t)hal_bit_ror(v, n));
 }
 
-// function hal_bit_test(v, bit: integer): boolean
+// function hal_bit_test(v, bit: uint32): boolean
 HFI_FN(hal_bit_test) {
     HFI_U(bit);
     HFI_U(v);
     pas_push_int(thread, hal_bit_test(v, bit) ? 1 : 0);
 }
 
-// function hal_bit_set(v, bit: integer): integer
+// function hal_bit_set(v, bit: uint32): uint32
 HFI_FN(hal_bit_set) {
     HFI_U(bit);
     HFI_U(v);
     pas_push_int(thread, (int32_t)hal_bit_set(v, bit));
 }
 
-// function hal_bit_clear(v, bit: integer): integer
+// function hal_bit_clear(v, bit: uint32): uint32
 HFI_FN(hal_bit_clear) {
     HFI_U(bit);
     HFI_U(v);
     pas_push_int(thread, (int32_t)hal_bit_clear(v, bit));
 }
 
-// function hal_bit_toggle(v, bit: integer): integer
+// function hal_bit_toggle(v, bit: uint32): uint32
 HFI_FN(hal_bit_toggle) {
     HFI_U(bit);
     HFI_U(v);
     pas_push_int(thread, (int32_t)hal_bit_toggle(v, bit));
 }
 
-// function hal_bit_extract(v, pos, width: integer): integer
+// function hal_bit_extract(v, pos, width: uint32): uint32
 HFI_FN(hal_bit_extract) {
     HFI_U(width);
     HFI_U(pos);
@@ -273,7 +272,7 @@ HFI_FN(hal_bit_extract) {
     pas_push_int(thread, (int32_t)hal_bit_extract(v, pos, width));
 }
 
-// function hal_bit_insert(v, field, pos, width: integer): integer
+// function hal_bit_insert(v, field, pos, width: uint32): uint32
 HFI_FN(hal_bit_insert) {
     HFI_U(width);
     HFI_U(pos);
@@ -282,7 +281,7 @@ HFI_FN(hal_bit_insert) {
     pas_push_int(thread, (int32_t)hal_bit_insert(v, field, pos, width));
 }
 
-// function hal_bit_count(v: integer): integer
+// function hal_bit_count(v: uint32): uint32
 HFI_FN(hal_bit_count) {
     HFI_U(v);
     pas_push_int(thread, (int32_t)hal_bit_count(v));
@@ -305,19 +304,20 @@ static const pas_ext_entry_t k_entries[] = {
     HFI_E("hal_sys", hal_system_get_reset_cause, "function hal_system_get_reset_cause(var cause: integer): integer"),
     HFI_E("hal_sys", hal_system_get_uid, "function hal_system_get_uid(var uid: char; var len: integer): integer"),
     HFI_E("hal_sys", hal_system_get_info,
-          "function hal_system_get_info(var flash_bytes, ram_bytes, cores: integer): integer"),
-    HFI_E("hal_sys", hal_system_cpu_freq_hz, "function hal_system_cpu_freq_hz: integer"),
-    HFI_E("hal_sys", hal_system_set_cpu_freq_hz, "function hal_system_set_cpu_freq_hz(hz: integer): integer"),
+          "function hal_system_get_info(var flash_bytes, ram_bytes: uint32; var cores: integer): integer"),
+    HFI_E("hal_sys", hal_system_cpu_freq_hz, "function hal_system_cpu_freq_hz: uint32"),
+    HFI_E("hal_sys", hal_system_set_cpu_freq_hz, "function hal_system_set_cpu_freq_hz(hz: uint32): integer"),
     HFI_E("hal_sys", hal_core_id, "function hal_core_id: integer"),
     HFI_E("hal_sys", hal_sleep_wakeup_pin, "function hal_sleep_wakeup_pin(pin, edge: integer): integer"),
-    HFI_E("hal_sys", hal_sleep_wakeup_timer, "function hal_sleep_wakeup_timer(ms: integer): integer"),
+    HFI_E("hal_sys", hal_sleep_wakeup_timer, "function hal_sleep_wakeup_timer(ms: uint32): integer"),
     HFI_E("hal_sys", hal_system_sleep, "function hal_system_sleep(mode: integer): integer"),
     HFI_E("hal_sys", hal_system_get_wake_source, "function hal_system_get_wake_source(var source: integer): integer"),
     HFI_E("hal_sys", hal_system_retained_get,
-          "function hal_system_retained_get(index: integer; var value: integer): integer"),
-    HFI_E("hal_sys", hal_system_retained_set, "function hal_system_retained_set(index, value: integer): integer"),
-    HFI_E("hal_sys", hal_system_jump, "function hal_system_jump(address: integer): integer"),
-    HFI_E("hal_sys", hal_crc32_update, "function hal_crc32_update(crc: integer; var data: char; n: integer): integer"),
+          "function hal_system_retained_get(index: integer; var value: uint32): integer"),
+    HFI_E("hal_sys", hal_system_retained_set,
+          "function hal_system_retained_set(index: integer; value: uint32): integer"),
+    HFI_E("hal_sys", hal_system_jump, "function hal_system_jump(address: uint32): integer"),
+    HFI_E("hal_sys", hal_crc32_update, "function hal_crc32_update(crc: uint32; var data: char; n: integer): uint32"),
     HFI_E("hal_sys", hal_crc16_ccitt_update,
           "function hal_crc16_ccitt_update(crc: integer; var data: char; n: integer): integer"),
     HFI_E("hal_sys", hal_crc16_modbus_update,
@@ -326,22 +326,22 @@ static const pas_ext_entry_t k_entries[] = {
           "function hal_crc8_update(crc: integer; var data: char; n, poly: integer): integer"),
     HFI_E("hal_sys", hal_crc8_maxim_update,
           "function hal_crc8_maxim_update(crc: integer; var data: char; n: integer): integer"),
-    HFI_E("hal_sys", hal_bit_and, "function hal_bit_and(a, b: integer): integer"),
-    HFI_E("hal_sys", hal_bit_or, "function hal_bit_or(a, b: integer): integer"),
-    HFI_E("hal_sys", hal_bit_xor, "function hal_bit_xor(a, b: integer): integer"),
-    HFI_E("hal_sys", hal_bit_not, "function hal_bit_not(v: integer): integer"),
-    HFI_E("hal_sys", hal_bit_shl, "function hal_bit_shl(v, n: integer): integer"),
-    HFI_E("hal_sys", hal_bit_shr, "function hal_bit_shr(v, n: integer): integer"),
-    HFI_E("hal_sys", hal_bit_sar, "function hal_bit_sar(v, n: integer): integer"),
-    HFI_E("hal_sys", hal_bit_rol, "function hal_bit_rol(v, n: integer): integer"),
-    HFI_E("hal_sys", hal_bit_ror, "function hal_bit_ror(v, n: integer): integer"),
-    HFI_E("hal_sys", hal_bit_test, "function hal_bit_test(v, bit: integer): boolean"),
-    HFI_E("hal_sys", hal_bit_set, "function hal_bit_set(v, bit: integer): integer"),
-    HFI_E("hal_sys", hal_bit_clear, "function hal_bit_clear(v, bit: integer): integer"),
-    HFI_E("hal_sys", hal_bit_toggle, "function hal_bit_toggle(v, bit: integer): integer"),
-    HFI_E("hal_sys", hal_bit_extract, "function hal_bit_extract(v, pos, width: integer): integer"),
-    HFI_E("hal_sys", hal_bit_insert, "function hal_bit_insert(v, field, pos, width: integer): integer"),
-    HFI_E("hal_sys", hal_bit_count, "function hal_bit_count(v: integer): integer"),
+    HFI_E("hal_sys", hal_bit_and, "function hal_bit_and(a, b: uint32): uint32"),
+    HFI_E("hal_sys", hal_bit_or, "function hal_bit_or(a, b: uint32): uint32"),
+    HFI_E("hal_sys", hal_bit_xor, "function hal_bit_xor(a, b: uint32): uint32"),
+    HFI_E("hal_sys", hal_bit_not, "function hal_bit_not(v: uint32): uint32"),
+    HFI_E("hal_sys", hal_bit_shl, "function hal_bit_shl(v, n: uint32): uint32"),
+    HFI_E("hal_sys", hal_bit_shr, "function hal_bit_shr(v, n: uint32): uint32"),
+    HFI_E("hal_sys", hal_bit_sar, "function hal_bit_sar(v, n: uint32): uint32"),
+    HFI_E("hal_sys", hal_bit_rol, "function hal_bit_rol(v, n: uint32): uint32"),
+    HFI_E("hal_sys", hal_bit_ror, "function hal_bit_ror(v, n: uint32): uint32"),
+    HFI_E("hal_sys", hal_bit_test, "function hal_bit_test(v, bit: uint32): boolean"),
+    HFI_E("hal_sys", hal_bit_set, "function hal_bit_set(v, bit: uint32): uint32"),
+    HFI_E("hal_sys", hal_bit_clear, "function hal_bit_clear(v, bit: uint32): uint32"),
+    HFI_E("hal_sys", hal_bit_toggle, "function hal_bit_toggle(v, bit: uint32): uint32"),
+    HFI_E("hal_sys", hal_bit_extract, "function hal_bit_extract(v, pos, width: uint32): uint32"),
+    HFI_E("hal_sys", hal_bit_insert, "function hal_bit_insert(v, field, pos, width: uint32): uint32"),
+    HFI_E("hal_sys", hal_bit_count, "function hal_bit_count(v: uint32): uint32"),
     HFI_E("hal_sys", hal_status_str, "function hal_status_str(status: integer; var s: char; cap: integer): integer"),
 };
 

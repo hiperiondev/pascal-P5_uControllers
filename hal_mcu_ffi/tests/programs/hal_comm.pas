@@ -3,7 +3,8 @@ program halcomm(output);
 const
 {$include 'hal_const.inc'}
 var
-  id, flags, dlc, state, txe, rxe, pending, i, n, written: integer;
+  flags, dlc, state, i, n, written: integer;
+  id, txe, rxe, pending: uint32;
   data, back: array [1..64] of char;
   c: boolean;
   samples: array [1..16] of char;

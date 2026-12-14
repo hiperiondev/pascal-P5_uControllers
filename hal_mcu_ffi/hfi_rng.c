@@ -18,7 +18,7 @@ HFI_FN(hal_rng_get) {
     hfi_ret(thread, st);
 }
 
-// function hal_rng_u32(var value: integer): integer
+// function hal_rng_u32(var value: uint32): integer
 HFI_FN(hal_rng_u32) {
     HFI_I(addr);
     uint32_t v = 0;
@@ -29,7 +29,7 @@ HFI_FN(hal_rng_u32) {
 
 static const pas_ext_entry_t k_entries[] = {
     HFI_E("hal_rng", hal_rng_get, "function hal_rng_get(var buf: char; n: integer): integer"),
-    HFI_E("hal_rng", hal_rng_u32, "function hal_rng_u32(var value: integer): integer"),
+    HFI_E("hal_rng", hal_rng_u32, "function hal_rng_u32(var value: uint32): integer"),
 };
 
 void hfi_register_rng(void) {

@@ -127,10 +127,13 @@ FFI_EFFECT: Dict[str, Tuple[int, int]] = {
     "CALLS": (0, 0), "RETS": (0, 0), "RETSV": (1, 0), "LOCAL": (0, 1),
     # external routines: XCALL takes its real effect from its table entry (see `ext_effect`)
     "XCALL": (0, 0), "XIMPORT": (0, 0),
+    # uint32
+    "UADD": (2, 1), "USUB": (2, 1), "UMUL": (2, 1), "UDIV": (2, 1), "UMOD": (2, 1), "USQR": (1, 1), "UCMP": (2, 1),
+    "UTOREAL": (1, 1), "WR_UINT": (3, 0), "RD_UINT": (1, 1),
 }
 
 # services whose result is a VM BOOL (usable directly by `jz`)
-FFI_BOOL_RESULT = {"I2B", "RELR", "STRCMP", "FORNEXT", "SETIN", "INSETC", "SETEQ", "SETNE", "SETLE", "SETGE", "EOF", "EOLN",
+FFI_BOOL_RESULT = {"I2B", "RELR", "UCMP", "STRCMP", "FORNEXT", "SETIN", "INSETC", "SETEQ", "SETNE", "SETLE", "SETGE", "EOF", "EOLN",
                    "ICMP", "BNOT"}
 # VM instructions that produce a BOOL
 VM_BOOL_RESULT = {"LT", "LTE", "GT", "GTE", "EQU", "NOT"}

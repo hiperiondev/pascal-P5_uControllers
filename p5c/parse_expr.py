@@ -14,6 +14,16 @@ def is_int(t: Optional[T.Type]) -> bool:
     return T.host_type(t) is T.INTPTR
 
 
+def is_uint(t: Optional[T.Type]) -> bool:
+    """True for uint32 and its subranges."""
+    return T.host_type(t) is T.UINTPTR
+
+
+def is_integral(t: Optional[T.Type]) -> bool:
+    """True for the integer types: integer, uint32 and their subranges."""
+    return is_int(t) or is_uint(t)
+
+
 def is_real(t: Optional[T.Type]) -> bool:
     return t is T.REALPTR
 
@@ -27,7 +37,7 @@ def is_char(t: Optional[T.Type]) -> bool:
 
 
 def is_numeric(t: Optional[T.Type]) -> bool:
-    return is_int(t) or is_real(t)
+    return is_integral(t) or is_real(t)
 
 
 def simple_scalar(t: Optional[T.Type]) -> bool:
@@ -48,6 +58,39 @@ class ExprParser(DeclParser):
         if isinstance(e, N.Const):
             return N.Const(float(e.value), T.REALPTR, e.line)
         return N.ToReal(e, e.line)
+
+    def to_uint(self, e: N.Expr) -> N.Expr:
+        """An integer value as a uint32: a constant must not be negative, any other value is checked when it runs."""
+        if is_uint(e.ty):
+            return e
+        if isinstance(e, N.Const):
+            if e.value < 0:
+                self.error(203, f"the constant {e.value} is negative and does not fit in uint32")
+                return e
+            return N.Const(e.value, T.UINTPTR, e.line)
+        return N.Conv(e, T.UINTPTR, e.line)
+
+    def to_int(self, e: N.Expr) -> N.Expr:
+        """A uint32 value as an integer: a constant must not exceed maxint, any other value is checked when it runs."""
+        if is_int(e.ty):
+            return e
+        if isinstance(e, N.Const):
+            if e.value > T.MAXINT:
+                self.error(203, f"the constant {e.value} is larger than maxint and does not fit in integer")
+                return e
+            return N.Const(e.value, T.INTPTR, e.line)
+        return N.Conv(e, T.INTPTR, e.line)
+
+    def coerce(self, target: Optional[T.Type], e: N.Expr) -> N.Expr:
+        """`e` converted to the integer type of `target` when one is integer and the other uint32; any other
+        combination is returned as it is."""
+        if target is None or e.ty is None:
+            return e
+        if is_uint(target) and is_int(e.ty):
+            return self.to_uint(e)
+        if is_int(target) and is_uint(e.ty):
+            return self.to_int(e)
+        return e
 
     # ------------------------------------------------------------ selectors
     def variable_ref(self, lcp: Ident, scope_kind: str, with_slot) -> N.Expr:
@@ -74,6 +117,7 @@ class ExprParser(DeclParser):
                     self.insymbol()
                     idx = self.expression(fsys | {"comma", "rbrack"})
                     if ty is not None and idx.ty is not None:
+                        idx = self.coerce(ty.inxtype, idx)
                         if not T.comptypes(ty.inxtype, idx.ty) or T.host_type(idx.ty) is T.REALPTR:
                             self.error(139, f"the index has type {T.type_name(idx.ty)}, but the array "
                                        f"is indexed by {T.type_name(ty.inxtype)}")
@@ -152,7 +196,7 @@ class ExprParser(DeclParser):
             if self.sy == "ident":
                 result = self.factor_ident(fsys)
             elif self.sy == "intconst":
-                result = N.Const(self.tok.val, T.INTPTR, line)
+                result = N.Const(self.tok.val, T.int_const_type(self.tok.val), line)
                 self.insymbol()
             elif self.sy == "realconst":
                 result = N.Const(self.tok.val, T.REALPTR, line)
@@ -302,6 +346,10 @@ class ExprParser(DeclParser):
             if not is_numeric(left.ty):
                 self.error(134, f"a sign can only be applied to integers and reals, found {T.type_name(left.ty)}")
                 left = self.bad(line)
+            elif signed == "minus" and is_uint(left.ty):
+                self.error(134, "a uint32 value cannot be negated",
+                           hint="subtract it from 0 in a signed expression, or convert it with ord() first")
+                left = self.bad(line)
             elif signed == "minus":
                 if isinstance(left, N.Const):
                     left = N.Const(-left.value, left.ty if is_real(left.ty) else T.INTPTR, line)
@@ -329,6 +377,9 @@ class ExprParser(DeclParser):
         if lop in ("mul", "plus", "minus"):
             if is_int(lt) and is_int(rt):
                 mode, ty = "int", T.INTPTR
+            elif is_integral(lt) and is_integral(rt):
+                mode, ty = "uint", T.UINTPTR
+                l, r = self.to_uint(l), self.to_uint(r)
             elif is_numeric(lt) and is_numeric(rt):
                 mode, ty = "real", T.REALPTR
                 l, r = self.to_real(l), self.to_real(r)
@@ -345,6 +396,9 @@ class ExprParser(DeclParser):
         elif lop in ("idiv", "imod"):
             if is_int(lt) and is_int(rt):
                 mode, ty = "int", T.INTPTR
+            elif is_integral(lt) and is_integral(rt):
+                mode, ty = "uint", T.UINTPTR
+                l, r = self.to_uint(l), self.to_uint(r)
         elif lop in ("andop", "orop"):
             if is_bool(lt) and is_bool(rt):
                 mode, ty = "bool", T.BOOLPTR
@@ -360,8 +414,9 @@ class ExprParser(DeclParser):
                 "imod": "'mod' works on integers only",
                 "rdiv": "'/' works on integers and reals",
                 "andop": "'and' works on boolean operands", "orop": "'or' works on boolean operands",
-                "mul": "'*' works on integers, reals and sets", "plus": "'+' works on integers, reals and sets",
-                "minus": "'-' works on integers, reals and sets"}.get(lop, "")
+                "mul": "'*' works on integers, uint32, reals and sets",
+                "plus": "'+' works on integers, uint32, reals and sets",
+                "minus": "'-' works on integers, uint32, reals and sets"}.get(lop, "")
 
     def expression(self, fsys: Set[str]) -> N.Expr:
         """Parse an expression; the node records the line of the symbol that follows it."""
@@ -392,12 +447,14 @@ class ExprParser(DeclParser):
             self.error(130, f"the right operand of 'in' must be a set, found {T.type_name(rt)}")
             return N.Expr(T.BOOLPTR, "expr", line)
         name = names[lop]
-        if is_real(lt) and is_int(rt):
+        if is_real(lt) and is_integral(rt):
             right = self.to_real(right)
             return N.Binary(name, left, right, "real", T.BOOLPTR, line)
-        if is_int(lt) and is_real(rt):
+        if is_integral(lt) and is_real(rt):
             left = self.to_real(left)
             return N.Binary(name, left, right, "real", T.BOOLPTR, line)
+        if is_integral(lt) and is_integral(rt) and (is_uint(lt) or is_uint(rt)):
+            return N.Binary(name, self.to_uint(left), self.to_uint(right), "uint", T.BOOLPTR, line)
         if not (T.comptypes(lt, rt) or T.comptypes(rt, lt)):
             self.error(129, f"cannot compare {T.type_name(lt)} with {T.type_name(rt)}",
                        hint=self.operator_hint(lop) or "both sides of a comparison must have the same type")
@@ -510,8 +567,10 @@ class ExprParser(DeclParser):
             if lsp.form == T.FILES:
                 self.error(121)
             return e
-        if is_real(lsp) and is_int(e.ty):
+        if is_real(lsp) and is_integral(e.ty):
             return self.to_real(e)
+        if is_integral(lsp) and is_integral(e.ty):
+            return self.coerce(lsp, e)
         self.error(142, f"parameter '{p.text}' needs {T.type_name(lsp)}, but {T.type_name(e.ty)} is given",
                    hint="the type of an actual parameter must match the declaration")
         return e

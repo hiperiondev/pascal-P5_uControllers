@@ -4,8 +4,8 @@
 function hal_nvm_init: integer; external 'hal_nvm';
 function hal_nvm_erase(var ns: char; ns_n: integer; var key: char; key_n: integer): integer; external 'hal_nvm';
 function hal_nvm_erase_all(var ns: char; ns_n: integer): integer; external 'hal_nvm';
-function hal_nvm_set_u32(var ns: char; ns_n: integer; var key: char; key_n, value: integer): integer; external 'hal_nvm';
-function hal_nvm_get_u32(var ns: char; ns_n: integer; var key: char; key_n: integer; var value: integer): integer; external 'hal_nvm';
+function hal_nvm_set_u32(var ns: char; ns_n: integer; var key: char; key_n: integer; value: uint32): integer; external 'hal_nvm';
+function hal_nvm_get_u32(var ns: char; ns_n: integer; var key: char; key_n: integer; var value: uint32): integer; external 'hal_nvm';
 function hal_nvm_set_i32(var ns: char; ns_n: integer; var key: char; key_n, value: integer): integer; external 'hal_nvm';
 function hal_nvm_get_i32(var ns: char; ns_n: integer; var key: char; key_n: integer; var value: integer): integer; external 'hal_nvm';
 function hal_nvm_set_blob(var ns: char; ns_n: integer; var key: char; key_n: integer; var data: char; n: integer): integer; external 'hal_nvm';

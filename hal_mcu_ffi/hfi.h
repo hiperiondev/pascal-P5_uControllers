@@ -10,8 +10,9 @@
  * Conventions that every module follows (the Pascal side is described in `docs/hal_ffi.md`):
  * - A function returns the `hal_status_t` as an integer (0 is success, a negative value is an error). Values that the
  *   C function returns through a pointer arrive in `var` parameters of the Pascal routine.
- * - `bool` is a Pascal boolean, every other integer is a Pascal integer (32 bits, so a `uint32_t` above 2^31 - 1 is
- *   seen as a negative number). A 64-bit value travels as two integers, the high word first.
+ * - `bool` is a Pascal boolean, a `uint32_t` is a Pascal `uint32` (the value is the bit pattern of the 32-bit cell read
+ *   as unsigned), every other integer is a Pascal `integer`. A 64-bit value travels as two `uint32` words, the high
+ *   word first.
  * - A string and a block of bytes are an unpacked `array of char` passed with `var first: char` and a length, as in the
  *   module `strs`. A byte is the code of a character, 0 to 255. At most HFI_BUF_MAX bytes travel in one call.
  * - An object that the HAL keeps in a structure (an SPI device, a timer, a socket, ...) is a handle: a positive
@@ -219,15 +220,15 @@ static inline void hfi_put_bool(int32_t addr, bool v) {
     pas_ext_put_int(addr, v ? 1 : 0);
 }
 
-/** @brief Stores an unsigned value into a `var` integer parameter. */
+/** @brief Stores an unsigned value into a `var` parameter of type `uint32` (or `integer`). */
 static inline void hfi_put_u32(int32_t addr, uint32_t v) {
     pas_ext_put_int(addr, (int32_t)v);
 }
 
 /**
- * @brief Splits a 64-bit value into the two integers that Pascal receives.
- * @param addr_hi Address of the integer that receives bits 63 to 32.
- * @param addr_lo Address of the integer that receives bits 31 to 0.
+ * @brief Splits a 64-bit value into the two `uint32` words that Pascal receives.
+ * @param addr_hi Address of the `uint32` that receives bits 63 to 32.
+ * @param addr_lo Address of the `uint32` that receives bits 31 to 0.
  */
 static inline void hfi_put_u64(int32_t addr_hi, int32_t addr_lo, uint64_t v) {
     pas_ext_put_int(addr_hi, (int32_t)(uint32_t)(v >> 32));

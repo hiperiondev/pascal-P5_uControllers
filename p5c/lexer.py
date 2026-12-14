@@ -11,8 +11,9 @@ from typing import Dict, Optional
 
 from .diagnostics import Diagnostics, Loc
 
-# Largest value of an unsigned integer constant.
+# Largest value of an integer constant of type integer, and of an unsigned integer constant of type uint32.
 MAXINT = 2147483647
+UINT_MAX = 4294967295
 # Largest real constant of a 32-bit real.
 MAX_REAL32 = 3.4028234663852886e38
 # Longest string constant accepted by the scanner.
@@ -265,9 +266,9 @@ class Lexer:
         else:
             digits = t[start:int_end]
             value = int(digits)
-            if value > MAXINT:
+            if value > UINT_MAX:
                 self.error(203, f"integer constant {digits[:20]}{'...' if len(digits) > 20 else ''} exceeds "
-                           f"the largest integer ({MAXINT})", col,
+                           f"the largest uint32 ({UINT_MAX})", col,
                            "use a real constant (for example with a '.0') for larger values")
                 value = 0
             tok = Token("intconst", None, value, spelling, tok_line, col)

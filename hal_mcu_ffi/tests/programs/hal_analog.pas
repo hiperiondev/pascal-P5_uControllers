@@ -4,7 +4,8 @@ const
 {$include 'hal_const.inc'}
 var
   samples: array [1..8] of integer;
-  i, h, raw, mv, v, hi, lo, count, ow: integer;
+  i, h, v, hi, lo, count, ow: integer;
+  raw, mv, rail: uint32;
   present, bit: boolean;
   sp: array [1..9] of char;
 {$include 'hal_adc.inc'}
@@ -31,12 +32,12 @@ begin
   check(6, hal_adc_read_mv_cal(h, mv));
   check(7, hal_adc_read_temp_cdeg(v));
   writeln('chip temperature plausible ', (v > 0) and (v < 12000));
-  check(8, hal_adc_read_vref_mv(v));
-  writeln('vref ', v: 1);
-  check(9, hal_adc_read_vdd_mv(v));
-  writeln('vdd ', v: 1);
-  check(10, hal_adc_read_vbat_mv(v));
-  writeln('vbat plausible ', (v > 1000) and (v < 6000));
+  check(8, hal_adc_read_vref_mv(rail));
+  writeln('vref ', rail: 1);
+  check(9, hal_adc_read_vdd_mv(rail));
+  writeln('vdd ', rail: 1);
+  check(10, hal_adc_read_vbat_mv(rail));
+  writeln('vbat plausible ', (rail > 1000) and (rail < 6000));
   check(11, hal_adc_deinit(h));
   writeln('bad handle ', hal_adc_read_raw(h, raw): 1);
 

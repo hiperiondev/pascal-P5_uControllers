@@ -48,8 +48,8 @@ HFI_FN(hal_spi_bus_deinit) {
     hfi_ret(thread, hal_spi_bus_deinit((uint8_t)bus));
 }
 
-// function hal_spi_dev_init(bus, cs_pin, clock_hz, mode: integer; cs_active_low: boolean; bit_order, dummy_byte,
-//                           timeout_ms: integer; var handle: integer): integer
+// function hal_spi_dev_init(bus, cs_pin: integer; clock_hz: uint32; mode: integer; cs_active_low: boolean;
+//                           bit_order, dummy_byte: integer; timeout_ms: uint32; var handle: integer): integer
 HFI_FN(hal_spi_dev_init) {
     HFI_I(handle_addr);
     HFI_U(timeout);
@@ -244,7 +244,7 @@ HFI_FN(hal_spi_slave_deinit) {
 }
 
 // function hal_spi_slave_transfer(bus: integer; var tx: char; var rx: char; n: integer; var transferred: integer;
-//                                 timeout_ms: integer): integer
+//                                 timeout_ms: uint32): integer
 HFI_FN(hal_spi_slave_transfer) {
     HFI_U(timeout);
     HFI_I(done_addr);
@@ -265,8 +265,8 @@ static const pas_ext_entry_t k_entries[] = {
     HFI_E("hal_spi", hal_spi_bus_init, "function hal_spi_bus_init(bus, sck_pin, mosi_pin, miso_pin: integer): integer"),
     HFI_E("hal_spi", hal_spi_bus_deinit, "function hal_spi_bus_deinit(bus: integer): integer"),
     HFI_E("hal_spi", hal_spi_dev_init,
-          "function hal_spi_dev_init(bus, cs_pin, clock_hz, mode: integer; cs_active_low: boolean; bit_order, "
-          "dummy_byte, timeout_ms: integer; var handle: integer): integer"),
+          "function hal_spi_dev_init(bus, cs_pin: integer; clock_hz: uint32; mode: integer; cs_active_low: boolean; "
+          "bit_order, dummy_byte: integer; timeout_ms: uint32; var handle: integer): integer"),
     HFI_E("hal_spi", hal_spi_dev_deinit, "function hal_spi_dev_deinit(handle: integer): integer"),
     HFI_E("hal_spi", hal_spi_transfer,
           "function hal_spi_transfer(handle: integer; var tx: char; var rx: char; n: integer): integer"),
@@ -284,7 +284,7 @@ static const pas_ext_entry_t k_entries[] = {
     HFI_E("hal_spi", hal_spi_slave_deinit, "function hal_spi_slave_deinit(bus: integer): integer"),
     HFI_E("hal_spi", hal_spi_slave_transfer,
           "function hal_spi_slave_transfer(bus: integer; var tx: char; var rx: char; n: integer; var transferred: "
-          "integer; timeout_ms: integer): integer"),
+          "integer; timeout_ms: uint32): integer"),
 };
 
 void hfi_register_spi(void) {

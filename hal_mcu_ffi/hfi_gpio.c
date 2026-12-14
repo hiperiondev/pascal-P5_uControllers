@@ -120,7 +120,7 @@ HFI_FN(hal_gpio_irq_set_enabled) {
     hfi_ret(thread, hal_gpio_irq_set_enabled((hal_pin_t)pin, enabled));
 }
 
-// function hal_gpio_irq_count(pin: integer): integer
+// function hal_gpio_irq_count(pin: integer): uint32
 HFI_FN(hal_gpio_irq_count) {
     HFI_I(pin);
     gpio_irq_t *e = irq_find((hal_pin_t)pin);
@@ -134,7 +134,7 @@ HFI_FN(hal_gpio_hold) {
     hfi_ret(thread, hal_gpio_hold((hal_pin_t)pin, hold));
 }
 
-// function hal_gpio_write_port(port, mask, value: integer): integer
+// function hal_gpio_write_port(port: integer; mask, value: uint32): integer
 HFI_FN(hal_gpio_write_port) {
     HFI_U(value);
     HFI_U(mask);
@@ -142,7 +142,7 @@ HFI_FN(hal_gpio_write_port) {
     hfi_ret(thread, hal_gpio_write_port((uint8_t)port, mask, value));
 }
 
-// function hal_gpio_read_port(port: integer; var value: integer): integer
+// function hal_gpio_read_port(port: integer; var value: uint32): integer
 HFI_FN(hal_gpio_read_port) {
     HFI_I(value_addr);
     HFI_I(port);
@@ -152,7 +152,7 @@ HFI_FN(hal_gpio_read_port) {
     hfi_ret(thread, st);
 }
 
-// function hal_gpio_pulse_in_us(pin: integer; level: boolean; timeout_us: integer; var width_us: integer): integer
+// function hal_gpio_pulse_in_us(pin: integer; level: boolean; timeout_us: uint32; var width_us: uint32): integer
 HFI_FN(hal_gpio_pulse_in_us) {
     HFI_I(width_addr);
     HFI_U(timeout_us);
@@ -176,12 +176,12 @@ static const pas_ext_entry_t k_entries[] = {
     HFI_E("hal_gpio", hal_gpio_detach_irq, "function hal_gpio_detach_irq(pin: integer): integer"),
     HFI_E("hal_gpio", hal_gpio_irq_set_enabled,
           "function hal_gpio_irq_set_enabled(pin: integer; enabled: boolean): integer"),
-    HFI_E("hal_gpio", hal_gpio_irq_count, "function hal_gpio_irq_count(pin: integer): integer"),
+    HFI_E("hal_gpio", hal_gpio_irq_count, "function hal_gpio_irq_count(pin: integer): uint32"),
     HFI_E("hal_gpio", hal_gpio_hold, "function hal_gpio_hold(pin: integer; hold: boolean): integer"),
-    HFI_E("hal_gpio", hal_gpio_write_port, "function hal_gpio_write_port(port, mask, value: integer): integer"),
-    HFI_E("hal_gpio", hal_gpio_read_port, "function hal_gpio_read_port(port: integer; var value: integer): integer"),
+    HFI_E("hal_gpio", hal_gpio_write_port, "function hal_gpio_write_port(port: integer; mask, value: uint32): integer"),
+    HFI_E("hal_gpio", hal_gpio_read_port, "function hal_gpio_read_port(port: integer; var value: uint32): integer"),
     HFI_E("hal_gpio", hal_gpio_pulse_in_us,
-          "function hal_gpio_pulse_in_us(pin: integer; level: boolean; timeout_us: integer; var width_us: integer): "
+          "function hal_gpio_pulse_in_us(pin: integer; level: boolean; timeout_us: uint32; var width_us: uint32): "
           "integer"),
 };
 

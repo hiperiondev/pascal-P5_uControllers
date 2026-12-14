@@ -3,7 +3,7 @@
 
 function hal_wifi_init(mode: integer): integer; external 'hal_wifi';
 function hal_wifi_deinit: integer; external 'hal_wifi';
-function hal_wifi_scan(timeout_ms: integer; var found: integer): integer; external 'hal_wifi';
+function hal_wifi_scan(timeout_ms: uint32; var found: integer): integer; external 'hal_wifi';
 function hal_wifi_scan_get(index: integer; var ssid: char; cap: integer; var ssid_len, rssi_dbm, channel, security: integer; var bssid: char): integer; external 'hal_wifi';
 function hal_wifi_connect(var ssid: char; ssid_n: integer; var password: char; pass_n, channel: integer; use_static_ip: boolean; ip, gateway, netmask: integer): integer; external 'hal_wifi';
 function hal_wifi_disconnect: integer; external 'hal_wifi';

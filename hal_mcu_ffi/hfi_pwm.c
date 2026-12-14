@@ -40,7 +40,7 @@ static hal_status_t init_complementary(hal_pwm_t *p, const int32_t *a) {
                                       (uint32_t)a[4]);
 }
 
-// function hal_pwm_init(pin, freq_hz, resolution_bits: integer; var handle: integer): integer
+// function hal_pwm_init(pin: integer; freq_hz: uint32; resolution_bits: integer; var handle: integer): integer
 HFI_FN(hal_pwm_init) {
     HFI_I(handle_addr);
     int32_t a[3];
@@ -50,8 +50,8 @@ HFI_FN(hal_pwm_init) {
     hfi_ret(thread, pwm_new(handle_addr, init_plain, a));
 }
 
-// function hal_pwm_complementary_init(pin_high, pin_low, freq_hz, resolution_bits, dead_time_ns: integer; var handle:
-//                                     integer): integer
+// function hal_pwm_complementary_init(pin_high, pin_low: integer; freq_hz: uint32; resolution_bits: integer;
+//                                     dead_time_ns: uint32; var handle: integer): integer
 HFI_FN(hal_pwm_complementary_init) {
     HFI_I(handle_addr);
     int32_t a[5];
@@ -63,7 +63,7 @@ HFI_FN(hal_pwm_complementary_init) {
     hfi_ret(thread, pwm_new(handle_addr, init_complementary, a));
 }
 
-// function hal_pwm_set_duty(handle, duty: integer): integer
+// function hal_pwm_set_duty(handle: integer; duty: uint32): integer
 HFI_FN(hal_pwm_set_duty) {
     HFI_U(duty);
     HFI_I(handle);
@@ -71,7 +71,7 @@ HFI_FN(hal_pwm_set_duty) {
     hfi_ret(thread, p == NULL ? HAL_ERR_INVALID_ARG : hal_pwm_set_duty(p, duty));
 }
 
-// function hal_pwm_set_freq(handle, freq_hz: integer): integer
+// function hal_pwm_set_freq(handle: integer; freq_hz: uint32): integer
 HFI_FN(hal_pwm_set_freq) {
     HFI_U(freq);
     HFI_I(handle);
@@ -114,7 +114,7 @@ HFI_FN(hal_pwm_deinit) {
     hfi_ret(thread, st);
 }
 
-// function hal_pwm_max_duty(handle: integer): integer
+// function hal_pwm_max_duty(handle: integer): uint32
 HFI_FN(hal_pwm_max_duty) {
     HFI_I(handle);
     hal_pwm_t *p = pwm_of(handle);
@@ -129,7 +129,7 @@ HFI_FN(hal_pwm_set_percent) {
     hfi_ret(thread, p == NULL ? HAL_ERR_INVALID_ARG : hal_pwm_set_percent(p, (uint8_t)percent));
 }
 
-// function hal_pwm_set_pulse_us(handle, pulse_us: integer): integer
+// function hal_pwm_set_pulse_us(handle: integer; pulse_us: uint32): integer
 HFI_FN(hal_pwm_set_pulse_us) {
     HFI_U(pulse);
     HFI_I(handle);
@@ -137,7 +137,7 @@ HFI_FN(hal_pwm_set_pulse_us) {
     hfi_ret(thread, p == NULL ? HAL_ERR_INVALID_ARG : hal_pwm_set_pulse_us(p, pulse));
 }
 
-// function hal_pwm_tone(handle, freq_hz: integer): integer
+// function hal_pwm_tone(handle: integer; freq_hz: uint32): integer
 HFI_FN(hal_pwm_tone) {
     HFI_U(freq);
     HFI_I(handle);
@@ -146,21 +146,22 @@ HFI_FN(hal_pwm_tone) {
 }
 
 static const pas_ext_entry_t k_entries[] = {
-    HFI_E("hal_pwm", hal_pwm_init,
-          "function hal_pwm_init(pin, freq_hz, resolution_bits: integer; var handle: integer): integer"),
+    HFI_E(
+        "hal_pwm", hal_pwm_init,
+        "function hal_pwm_init(pin: integer; freq_hz: uint32; resolution_bits: integer; var handle: integer): integer"),
     HFI_E("hal_pwm", hal_pwm_complementary_init,
-          "function hal_pwm_complementary_init(pin_high, pin_low, freq_hz, resolution_bits, dead_time_ns: integer; var "
-          "handle: integer): integer"),
-    HFI_E("hal_pwm", hal_pwm_set_duty, "function hal_pwm_set_duty(handle, duty: integer): integer"),
-    HFI_E("hal_pwm", hal_pwm_set_freq, "function hal_pwm_set_freq(handle, freq_hz: integer): integer"),
+          "function hal_pwm_complementary_init(pin_high, pin_low: integer; freq_hz: uint32; resolution_bits: integer; "
+          "dead_time_ns: uint32; var handle: integer): integer"),
+    HFI_E("hal_pwm", hal_pwm_set_duty, "function hal_pwm_set_duty(handle: integer; duty: uint32): integer"),
+    HFI_E("hal_pwm", hal_pwm_set_freq, "function hal_pwm_set_freq(handle: integer; freq_hz: uint32): integer"),
     HFI_E("hal_pwm", hal_pwm_set_invert, "function hal_pwm_set_invert(handle: integer; invert: boolean): integer"),
     HFI_E("hal_pwm", hal_pwm_start, "function hal_pwm_start(handle: integer): integer"),
     HFI_E("hal_pwm", hal_pwm_stop, "function hal_pwm_stop(handle: integer): integer"),
     HFI_E("hal_pwm", hal_pwm_deinit, "function hal_pwm_deinit(handle: integer): integer"),
-    HFI_E("hal_pwm", hal_pwm_max_duty, "function hal_pwm_max_duty(handle: integer): integer"),
+    HFI_E("hal_pwm", hal_pwm_max_duty, "function hal_pwm_max_duty(handle: integer): uint32"),
     HFI_E("hal_pwm", hal_pwm_set_percent, "function hal_pwm_set_percent(handle, percent: integer): integer"),
-    HFI_E("hal_pwm", hal_pwm_set_pulse_us, "function hal_pwm_set_pulse_us(handle, pulse_us: integer): integer"),
-    HFI_E("hal_pwm", hal_pwm_tone, "function hal_pwm_tone(handle, freq_hz: integer): integer"),
+    HFI_E("hal_pwm", hal_pwm_set_pulse_us, "function hal_pwm_set_pulse_us(handle: integer; pulse_us: uint32): integer"),
+    HFI_E("hal_pwm", hal_pwm_tone, "function hal_pwm_tone(handle: integer; freq_hz: uint32): integer"),
 };
 
 void hfi_register_pwm(void) {

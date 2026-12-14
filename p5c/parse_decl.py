@@ -1,10 +1,15 @@
 """Declarations: labels, constants, types, variables, procedures and functions."""
+import math
 from typing import List, Optional, Set, Tuple
 
 from . import ptypes as T
 from .symtab import (BLOCK, FIELD, FUNC, KONST, PROC, RECORD, TYPES, VARS, Ident, LabelInfo, Scope)
 from .respell import match
 from .parser_base import (CONSTBEG, SIMPTYPEBEG, TYPEBEG, TYPEDELS, ParserBase)
+
+
+# Symbols that start a constant expression: a constant, or a parenthesis or `not` that opens an expression.
+CONSTEXPRBEG = CONSTBEG | {"lparent", "notsy"}
 
 
 class DeclParser(ParserBase):
@@ -172,48 +177,206 @@ class DeclParser(ParserBase):
         self.cur_routine.labels.append(scope.labels[name])
 
     # ------------------------------------------------------------ constants
+    # Standard functions that a constant expression may call.
+    CONST_FUNCS = frozenset({"abs", "sqr", "odd", "ord", "chr", "succ", "pred", "trunc", "round"})
+
     def constant(self, fsys: Set[str]) -> Tuple[Optional[T.Type], object]:
-        """Parse a constant; returns (type, value). Strings of one character are chars."""
+        """Parse a constant expression; returns (type, value). Strings of one character are chars."""
         lsp: Optional[T.Type] = None
         value: object = 0
-        self.test(CONSTBEG, fsys, 50)
-        if self.sy in CONSTBEG:
-            if self.sy == "stringconst":
-                s = self.tok.val
-                if len(s) == 1:
-                    lsp, value = T.CHARPTR, ord(s)
-                else:
-                    lsp, value = T.make_string_type(len(s)), s
-                self.insymbol()
-            else:
-                sign = 0
-                if self.sy == "addop":
-                    sign = 1 if self.op == "plus" else -1
-                    self.insymbol()
-                if self.sy == "ident":
-                    lcp = self.searchid({KONST})
-                    lsp = lcp.idtype
-                    value = lcp.value if lcp.value is not None else 0
-                    if sign:
-                        if lsp is T.INTPTR or lsp is T.REALPTR:
-                            if sign < 0:
-                                value = -value
-                        elif lsp is not None:
-                            self.error(105, "a sign can be applied only to integer and real constants")
-                    self.insymbol()
-                elif self.sy == "intconst":
-                    lsp, value = T.INTPTR, (-self.tok.val if sign < 0 else self.tok.val)
-                    self.insymbol()
-                elif self.sy == "realconst":
-                    lsp, value = T.REALPTR, (-self.tok.val if sign < 0 else self.tok.val)
-                    self.insymbol()
-                else:
-                    self.error(106 if sign else 50)
-                    self.skip(fsys)
+        self.test(CONSTEXPRBEG, fsys, 50)
+        if self.sy in CONSTEXPRBEG:
+            lsp, value = self.const_expression(fsys)
             if self.sy not in fsys:
                 self.error(6)
                 self.skip(fsys)
         return lsp, value
+
+    def const_error(self, detail: str, code: int = 401) -> Tuple[None, int]:
+        """Report an error of a constant expression; the expression has no type from then on."""
+        self.error(code, detail)
+        return None, 0
+
+    def const_expression(self, fsys: Set[str], first: Optional[Ident] = None) -> Tuple[Optional[T.Type], object]:
+        """constant-expression = simple [ relational-operator simple ]; `first` is a constant identifier that the
+        caller has already found and that starts the expression."""
+        lt, lv = self.const_simple(fsys, first)
+        if self.sy == "relop" and self.op != "inop":
+            op = self.op
+            self.insymbol()
+            rt, rv = self.const_simple(fsys)
+            return self.const_compare(op, lt, lv, rt, rv)
+        return lt, lv
+
+    def const_simple(self, fsys: Set[str], first: Optional[Ident] = None) -> Tuple[Optional[T.Type], object]:
+        """simple = [ sign ] term { adding-operator term }."""
+        sign = 0
+        if first is None and self.sy == "addop" and self.op in ("plus", "minus"):
+            sign = 1 if self.op == "plus" else -1
+            self.insymbol()
+        lt, lv = self.const_term(fsys, first, bool(sign))
+        if sign:
+            if lt is T.INTPTR or lt is T.REALPTR or (lt is T.UINTPTR and sign > 0):
+                lv = -lv if sign < 0 else lv
+            elif lt is not None:
+                self.error(105, "a sign can be applied only to integer and real constants")
+        while self.sy == "addop":
+            op = self.op
+            self.insymbol()
+            rt, rv = self.const_term(fsys, None, False)
+            lt, lv = self.const_arith(op, lt, lv, rt, rv)
+        return lt, lv
+
+    def const_term(self, fsys: Set[str], first: Optional[Ident], signed: bool) -> Tuple[Optional[T.Type], object]:
+        """term = factor { multiplying-operator factor }."""
+        lt, lv = self.const_factor(fsys, first, signed)
+        while self.sy == "mulop":
+            op = self.op
+            self.insymbol()
+            rt, rv = self.const_factor(fsys, None, False)
+            lt, lv = self.const_arith(op, lt, lv, rt, rv)
+        return lt, lv
+
+    def const_factor(self, fsys: Set[str], first: Optional[Ident], signed: bool) -> Tuple[Optional[T.Type], object]:
+        """factor = number | string | constant-identifier | standard-function '(' expression ')' | '(' expression ')'
+        | 'not' factor."""
+        if first is not None:
+            self.insymbol()
+            return first.idtype, first.value if first.value is not None else 0
+        if self.sy == "stringconst" and not signed:
+            s = self.tok.val
+            self.insymbol()
+            if len(s) == 1:
+                return T.CHARPTR, ord(s)
+            return T.make_string_type(len(s)), s
+        if self.sy == "intconst":
+            value = self.tok.val
+            self.insymbol()
+            return T.int_const_type(value), value
+        if self.sy == "realconst":
+            value = self.tok.val
+            self.insymbol()
+            return T.REALPTR, value
+        if self.sy == "lparent":
+            self.insymbol()
+            lt, lv = self.const_expression(fsys | {"rparent"})
+            if self.sy == "rparent":
+                self.insymbol()
+            else:
+                self.error(4)
+            return lt, lv
+        if self.sy == "notsy":
+            self.insymbol()
+            lt, lv = self.const_factor(fsys, None, False)
+            if lt is None:
+                return None, 0
+            if T.host_type(lt) is not T.BOOLPTR:
+                return self.const_error(f"'not' needs a boolean constant, found {T.type_name(lt)}", 134)
+            return lt, 1 - lv
+        if self.sy == "ident":
+            func, _ = self.search_tree({FUNC}, False)
+            if func is not None and func.pfdeckind == "standard" and func.key in self.CONST_FUNCS:
+                return self.const_function(fsys, func.key)
+            lcp = self.searchid({KONST})
+            self.insymbol()
+            return lcp.idtype, lcp.value if lcp.value is not None else 0
+        self.error(106 if signed else 50)
+        self.skip(fsys)
+        return None, 0
+
+    def const_function(self, fsys: Set[str], key: str) -> Tuple[Optional[T.Type], object]:
+        """A call of a standard function on a constant: abs, sqr, odd, ord, chr, succ, pred, trunc or round."""
+        self.insymbol()
+        if self.sy != "lparent":
+            return self.const_error(f"'{key}' must be followed by its argument in parentheses", 9)
+        self.insymbol()
+        at, av = self.const_expression(fsys | {"rparent"})
+        if self.sy == "rparent":
+            self.insymbol()
+        else:
+            self.error(4)
+        if at is None:
+            return None, 0
+        integral = at is T.INTPTR or at is T.UINTPTR
+        if key == "abs" and (integral or at is T.REALPTR):
+            return at, abs(av)
+        if key == "sqr" and (integral or at is T.REALPTR):
+            return self.const_arith("mul", at, av, at, av)
+        if key == "odd" and integral:
+            return T.BOOLPTR, av & 1
+        if key == "ord" and T.is_ordinal(at):
+            return self.const_int(av, T.INTPTR)
+        if key == "chr" and integral:
+            if not 0 <= av <= 255:
+                return self.const_error(f"chr({av}) is outside 0..255")
+            return T.CHARPTR, av
+        if key in ("succ", "pred") and at is not T.REALPTR and T.is_ordinal(at):
+            value = av + (1 if key == "succ" else -1)
+            lo, hi = T.bounds(at)
+            if not lo <= value <= hi:
+                return self.const_error(f"{key}({T.const_text(av, at)}) is outside the range of {T.type_name(at)}")
+            return at, value
+        if key in ("trunc", "round") and at is T.REALPTR:
+            value = int(av) if key == "trunc" else int(math.floor(abs(av) + 0.5)) * (1 if av >= 0 else -1)
+            return self.const_int(value, T.INTPTR)
+        return self.const_error(f"'{key}' cannot be applied to a constant of type {T.type_name(at)}", 125)
+
+    def const_int(self, value: int, ty: T.Type) -> Tuple[Optional[T.Type], object]:
+        """The integer constant `value` of type integer or uint32; an error when it does not fit."""
+        lo, hi = T.bounds(ty)
+        if not lo <= value <= hi:
+            return self.const_error(f"the value {value} of a constant expression is outside the range of "
+                                    f"{T.type_name(ty)} ({lo}..{hi})", 203)
+        return ty, value
+
+    def const_arith(self, op: str, lt: Optional[T.Type], lv, rt: Optional[T.Type], rv) -> Tuple[Optional[T.Type], object]:
+        """The value of `lv op rv` for constants of numeric or boolean type."""
+        if lt is None or rt is None:
+            return None, 0
+        sym = {"mul": "*", "rdiv": "/", "idiv": "div", "imod": "mod", "andop": "and", "plus": "+", "minus": "-",
+               "orop": "or"}[op]
+        ints = (T.INTPTR, T.UINTPTR)
+        li, ri = lt in ints, rt in ints
+        lr, rr = lt is T.REALPTR, rt is T.REALPTR
+        if op in ("andop", "orop"):
+            if T.host_type(lt) is T.BOOLPTR and T.host_type(rt) is T.BOOLPTR:
+                return lt, (lv & rv) if op == "andop" else (lv | rv)
+        elif op in ("idiv", "imod"):
+            if li and ri:
+                if rv == 0:
+                    return self.const_error("division by zero in a constant expression")
+                if op == "imod" and rv < 0:
+                    return self.const_error("the divisor of 'mod' in a constant expression must be positive")
+                value = lv % rv if op == "imod" else abs(lv) // abs(rv) * (1 if (lv < 0) == (rv < 0) else -1)
+                return self.const_int(value, T.UINTPTR if T.UINTPTR in (lt, rt) else T.INTPTR)
+        elif (li or lr) and (ri or rr):
+            if li and ri and op != "rdiv":
+                value = lv * rv if op == "mul" else lv + rv if op == "plus" else lv - rv
+                return self.const_int(value, T.UINTPTR if T.UINTPTR in (lt, rt) else T.INTPTR)
+            a, b = float(lv), float(rv)
+            if op == "rdiv":
+                if b == 0.0:
+                    return self.const_error("division by zero in a constant expression")
+                value = a / b
+            else:
+                value = a * b if op == "mul" else a + b if op == "plus" else a - b
+            if value in (math.inf, -math.inf) or value != value or not self.lex.real_fits(value):
+                return self.const_error("the real value of a constant expression is too large", 203)
+            return T.REALPTR, value
+        return self.const_error(f"operator '{sym}' cannot be applied to {T.type_name(lt)} and {T.type_name(rt)}", 134)
+
+    def const_compare(self, op: str, lt: Optional[T.Type], lv, rt: Optional[T.Type], rv) -> Tuple[Optional[T.Type], object]:
+        """The BOOLEAN value of a comparison of two constants."""
+        if lt is None or rt is None:
+            return None, 0
+        ints = (T.INTPTR, T.UINTPTR)
+        numeric = (lt in ints or lt is T.REALPTR) and (rt in ints or rt is T.REALPTR)
+        same = T.is_ordinal(lt) and T.is_ordinal(rt) and (T.host_type(lt) is T.host_type(rt) or (lt in ints and rt in ints))
+        if not (numeric or same):
+            return self.const_error(f"cannot compare {T.type_name(lt)} with {T.type_name(rt)}", 129)
+        result = {"ltop": lv < rv, "leop": lv <= rv, "gtop": lv > rv, "geop": lv >= rv, "eqop": lv == rv,
+                  "neop": lv != rv}[op]
+        return T.BOOLPTR, 1 if result else 0
 
     def constdeclaration(self, fsys: Set[str]) -> None:
         if self.sy != "ident":
@@ -273,8 +436,8 @@ class DeclParser(ParserBase):
             if self.sy == "ident":
                 lcp = self.searchid({TYPES, KONST})
                 if lcp.klass == KONST:
-                    self.insymbol()
-                    lsp = self.subrange_from(lcp.idtype, lcp.value, fsys)
+                    lsp1, lo = self.const_expression(fsys | {"range"}, first=lcp)
+                    lsp = self.subrange_from(lsp1, lo, fsys)
                 else:
                     if getattr(lcp, "incomplete", False):
                         self.error(243, f"type '{lcp.text}' is used inside its own declaration",
@@ -299,6 +462,13 @@ class DeclParser(ParserBase):
         hh = T.host_type(host)
         if hh is T.REALPTR:
             self.error(109)
+        if {hh, T.host_type(hi_t)} == {T.INTPTR, T.UINTPTR} and isinstance(lo, int) and isinstance(hi, int):
+            # an integer bound next to a uint32 bound: the subrange is of uint32 when neither bound is negative
+            if min(lo, hi) < 0:
+                self.error(107, f"the bounds {lo} and {hi} do not fit in one type: a uint32 bound needs a "
+                           f"bound that is not negative")
+            hh = T.UINTPTR
+            host = hi_t = T.UINTPTR
         if hh is not T.host_type(hi_t):
             self.error(107, f"the bounds have different types ({T.type_name(host)} and {T.type_name(hi_t)})")
         if hh is T.REALPTR:
@@ -310,6 +480,11 @@ class DeclParser(ParserBase):
         if hh.form != T.SCALAR:
             self.error(148)
             return None
+        if hh is T.UINTPTR and hi > T.MAXINT:
+            if lo == 0 and hi == T.UINT_MAX:
+                return T.UINTPTR
+            self.error(203, "a subrange of uint32 must end at 2147483647 or below, or be the whole type 0..4294967295")
+            hi = T.MAXINT
         t = T.Type(T.SUBRANGE, hh.size)
         t.rangetype = hh
         t.min, t.max = lo, hi
@@ -374,7 +549,7 @@ class DeclParser(ParserBase):
                     if T.host_type(lsp2) is T.REALPTR:
                         self.error(109)
                         lsp2 = None
-                    elif lsp2 is T.INTPTR:
+                    elif lsp2 is T.INTPTR or T.host_type(lsp2) is T.UINTPTR:
                         self.error(149)
                         lsp2 = None
                 else:

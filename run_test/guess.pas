@@ -30,7 +30,8 @@ var
   ns, key: array [1..8] of char;
   pns: packed array [1..4] of char;
   pkey: packed array [1..4] of char;
-  ilen, value, secret, tries, best, started, st: integer;
+  ilen, value, secret, tries, best, st: integer;
+  started: uint32;
   got_line, num_ok, quit, playing, won, warm: boolean;
 {$include 'hal_uart.inc'}
 {$include 'hal_gpio.inc'}
@@ -153,12 +154,10 @@ end;
 { A random number from low_limit to high_limit. }
 function pick: integer;
 var
-  v: integer;
+  v: uint32;
 begin
   if hal_rng_u32(v) <> hal_ok then
     v := hal_millis;
-  if v < 0 then
-    v := -(v + 1);
   pick := v mod (high_limit - low_limit + 1) + low_limit
 end;
 

@@ -23,7 +23,7 @@ HFI_FN(hal_usb_cdc_connected) {
     hfi_ret(thread, st);
 }
 
-// function hal_usb_cdc_write(var data: char; n, timeout_ms: integer): integer
+// function hal_usb_cdc_write(var data: char; n: integer; timeout_ms: uint32): integer
 HFI_FN(hal_usb_cdc_write) {
     HFI_U(timeout);
     HFI_I(n);
@@ -33,7 +33,7 @@ HFI_FN(hal_usb_cdc_write) {
     hfi_ret(thread, hal_usb_cdc_write(buf, (size_t)n, timeout));
 }
 
-// function hal_usb_cdc_read(var buf: char; n: integer; var got: integer; timeout_ms: integer): integer
+// function hal_usb_cdc_read(var buf: char; n: integer; var got: integer; timeout_ms: uint32): integer
 HFI_FN(hal_usb_cdc_read) {
     HFI_U(timeout);
     HFI_I(got_addr);
@@ -65,9 +65,9 @@ static const pas_ext_entry_t k_entries[] = {
     HFI_E("hal_usb_cdc", hal_usb_cdc_deinit, "function hal_usb_cdc_deinit: integer"),
     HFI_E("hal_usb_cdc", hal_usb_cdc_connected, "function hal_usb_cdc_connected(var connected: boolean): integer"),
     HFI_E("hal_usb_cdc", hal_usb_cdc_write,
-          "function hal_usb_cdc_write(var data: char; n, timeout_ms: integer): integer"),
+          "function hal_usb_cdc_write(var data: char; n: integer; timeout_ms: uint32): integer"),
     HFI_E("hal_usb_cdc", hal_usb_cdc_read,
-          "function hal_usb_cdc_read(var buf: char; n: integer; var got: integer; timeout_ms: integer): integer"),
+          "function hal_usb_cdc_read(var buf: char; n: integer; var got: integer; timeout_ms: uint32): integer"),
     HFI_E("hal_usb_cdc", hal_usb_cdc_available, "function hal_usb_cdc_available(var count: integer): integer"),
 };
 

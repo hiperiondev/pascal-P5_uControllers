@@ -124,16 +124,26 @@ class Binary(Expr):
         self.op = op                 # add sub mul rdiv idiv imod and or lt le gt ge eq ne in
         self.left = left
         self.right = right
-        self.mode = mode             # int | real | bool | set | ptr | str | ord (enumerations, chars, booleans)
+        self.mode = mode             # int | uint | real | bool | set | ptr | str | ord (enumerations, chars, booleans)
 
 
 class ToReal(Expr):
-    """Conversion of an integer to real."""
+    """Conversion of an integer or a `uint32` to real."""
 
     def __init__(self, operand: Expr, line: int = 0):
         from .ptypes import REALPTR
         super().__init__(REALPTR, "expr", line)
         self.operand = operand
+
+
+class Conv(Expr):
+    """Conversion between `integer` and `uint32` (in either direction); the value must fit in the target type, which
+    the run time checks."""
+
+    def __init__(self, operand: Expr, ty: Optional[Type], line: int = 0):
+        super().__init__(ty, "expr", line)
+        self.operand = operand
+        self.eline = operand.eline
 
 
 class SetCtor(Expr):

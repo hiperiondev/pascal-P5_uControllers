@@ -6,9 +6,9 @@ function hal_rtc_get(var year, month, day, hour, minute, second, weekday: intege
 function hal_rtc_set(year, month, day, hour, minute, second, weekday: integer): integer; external 'hal_rtc';
 function hal_rtc_is_valid(var valid: boolean): integer; external 'hal_rtc';
 function hal_rtc_set_alarm(year, month, day, hour, minute, second, weekday: integer): integer; external 'hal_rtc';
-function hal_rtc_set_alarm_in(seconds: integer): integer; external 'hal_rtc';
-function hal_rtc_alarm_fired: integer; external 'hal_rtc';
+function hal_rtc_set_alarm_in(seconds: uint32): integer; external 'hal_rtc';
+function hal_rtc_alarm_fired: uint32; external 'hal_rtc';
 function hal_rtc_cancel_alarm: integer; external 'hal_rtc';
 function hal_rtc_set_calibration(ppm: integer): integer; external 'hal_rtc';
-function hal_rtc_get_unix(var hi, lo: integer): integer; external 'hal_rtc';
-function hal_rtc_set_unix(seconds: integer): integer; external 'hal_rtc';
+function hal_rtc_get_unix(var hi, lo: uint32): integer; external 'hal_rtc';
+function hal_rtc_set_unix(seconds: uint32): integer; external 'hal_rtc';

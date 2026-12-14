@@ -14,8 +14,8 @@ static hal_counter_t *counter_of(int32_t handle) {
     return i < 0 ? NULL : &g_counter[i];
 }
 
-// function hal_counter_init(pin, pin_b, mode, glitch_filter_ns: integer; pull_up: boolean; var handle: integer):
-//                           integer
+// function hal_counter_init(pin, pin_b, mode: integer; glitch_filter_ns: uint32; pull_up: boolean;
+//                           var handle: integer): integer
 HFI_FN(hal_counter_init) {
     HFI_I(handle_addr);
     HFI_B(pull_up);
@@ -77,8 +77,8 @@ HFI_FN(hal_counter_deinit) {
 
 static const pas_ext_entry_t k_entries[] = {
     HFI_E("hal_counter", hal_counter_init,
-          "function hal_counter_init(pin, pin_b, mode, glitch_filter_ns: integer; pull_up: boolean; var handle: "
-          "integer): integer"),
+          "function hal_counter_init(pin, pin_b, mode: integer; glitch_filter_ns: uint32; pull_up: boolean; var "
+          "handle: integer): integer"),
     HFI_E("hal_counter", hal_counter_read, "function hal_counter_read(handle: integer; var count: integer): integer"),
     HFI_E("hal_counter", hal_counter_reset, "function hal_counter_reset(handle: integer): integer"),
     HFI_E("hal_counter", hal_counter_deinit, "function hal_counter_deinit(handle: integer): integer"),

@@ -11,7 +11,7 @@ HFI_FN(hal_dac_init) {
     hfi_ret(thread, hal_dac_init((uint8_t)channel, (uint8_t)bits));
 }
 
-// function hal_dac_write(channel, value: integer): integer
+// function hal_dac_write(channel: integer; value: uint32): integer
 HFI_FN(hal_dac_write) {
     HFI_U(value);
     HFI_I(channel);
@@ -26,7 +26,7 @@ HFI_FN(hal_dac_deinit) {
 
 static const pas_ext_entry_t k_entries[] = {
     HFI_E("hal_dac", hal_dac_init, "function hal_dac_init(channel, resolution_bits: integer): integer"),
-    HFI_E("hal_dac", hal_dac_write, "function hal_dac_write(channel, value: integer): integer"),
+    HFI_E("hal_dac", hal_dac_write, "function hal_dac_write(channel: integer; value: uint32): integer"),
     HFI_E("hal_dac", hal_dac_deinit, "function hal_dac_deinit(channel: integer): integer"),
 };
 

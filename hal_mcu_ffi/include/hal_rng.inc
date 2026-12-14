@@ -2,4 +2,4 @@
 {$x+}
 
 function hal_rng_get(var buf: char; n: integer): integer; external 'hal_rng';
-function hal_rng_u32(var value: integer): integer; external 'hal_rng';
+function hal_rng_u32(var value: uint32): integer; external 'hal_rng';

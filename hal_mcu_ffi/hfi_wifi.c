@@ -42,7 +42,7 @@ HFI_FN(hal_wifi_deinit) {
     hfi_ret(thread, hal_wifi_deinit());
 }
 
-// function hal_wifi_scan(timeout_ms: integer; var found: integer): integer
+// function hal_wifi_scan(timeout_ms: uint32; var found: integer): integer
 HFI_FN(hal_wifi_scan) {
     HFI_I(found_addr);
     HFI_U(timeout);
@@ -198,7 +198,7 @@ HFI_FN(hal_wifi_event_next) {
 static const pas_ext_entry_t k_entries[] = {
     HFI_E("hal_wifi", hal_wifi_init, "function hal_wifi_init(mode: integer): integer"),
     HFI_E("hal_wifi", hal_wifi_deinit, "function hal_wifi_deinit: integer"),
-    HFI_E("hal_wifi", hal_wifi_scan, "function hal_wifi_scan(timeout_ms: integer; var found: integer): integer"),
+    HFI_E("hal_wifi", hal_wifi_scan, "function hal_wifi_scan(timeout_ms: uint32; var found: integer): integer"),
     HFI_E("hal_wifi", hal_wifi_scan_get,
           "function hal_wifi_scan_get(index: integer; var ssid: char; cap: integer; var ssid_len, rssi_dbm, channel, "
           "security: integer; var bssid: char): integer"),

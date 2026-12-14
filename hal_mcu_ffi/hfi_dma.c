@@ -18,7 +18,7 @@ static void async_done(hal_status_t status, void *arg) {
     __atomic_store_n(&g_state, ASYNC_DONE, __ATOMIC_SEQ_CST);
 }
 
-// function hal_dma_memcpy(var dst: char; var src: char; n, timeout_ms: integer): integer
+// function hal_dma_memcpy(var dst: char; var src: char; n: integer; timeout_ms: uint32): integer
 HFI_FN(hal_dma_memcpy) {
     HFI_U(timeout);
     HFI_I(n);
@@ -69,7 +69,7 @@ HFI_FN(hal_dma_async_fetch) {
 
 static const pas_ext_entry_t k_entries[] = {
     HFI_E("hal_dma", hal_dma_memcpy,
-          "function hal_dma_memcpy(var dst: char; var src: char; n, timeout_ms: integer): integer"),
+          "function hal_dma_memcpy(var dst: char; var src: char; n: integer; timeout_ms: uint32): integer"),
     HFI_E("hal_dma", hal_dma_memcpy_async, "function hal_dma_memcpy_async(var src: char; n: integer): integer"),
     HFI_E("hal_dma", hal_dma_async_status, "function hal_dma_async_status: integer"),
     HFI_E("hal_dma", hal_dma_async_fetch, "function hal_dma_async_fetch(var dst: char; n: integer): integer"),

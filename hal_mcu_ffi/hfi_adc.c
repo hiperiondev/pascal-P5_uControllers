@@ -14,8 +14,8 @@ static hal_adc_t *adc_of(int32_t handle) {
     return i < 0 ? NULL : &g_adc[i];
 }
 
-// function hal_adc_init(pin, resolution_bits, full_scale_mv, reference, sample_time_ns: integer; var handle: integer):
-//                       integer
+// function hal_adc_init(pin, resolution_bits: integer; full_scale_mv: uint32; reference: integer;
+//                       sample_time_ns: uint32; var handle: integer): integer
 HFI_FN(hal_adc_init) {
     HFI_I(handle_addr);
     HFI_U(sample_ns);
@@ -57,7 +57,7 @@ HFI_FN(hal_adc_deinit) {
     hfi_ret(thread, st);
 }
 
-// function hal_adc_read_raw(handle: integer; var raw: integer): integer
+// function hal_adc_read_raw(handle: integer; var raw: uint32): integer
 HFI_FN(hal_adc_read_raw) {
     HFI_I(raw_addr);
     HFI_I(handle);
@@ -68,7 +68,7 @@ HFI_FN(hal_adc_read_raw) {
     hfi_ret(thread, st);
 }
 
-// function hal_adc_read_mv(handle: integer; var mv: integer): integer
+// function hal_adc_read_mv(handle: integer; var mv: uint32): integer
 HFI_FN(hal_adc_read_mv) {
     HFI_I(mv_addr);
     HFI_I(handle);
@@ -79,7 +79,7 @@ HFI_FN(hal_adc_read_mv) {
     hfi_ret(thread, st);
 }
 
-// function hal_adc_read_mv_cal(handle: integer; var mv: integer): integer
+// function hal_adc_read_mv_cal(handle: integer; var mv: uint32): integer
 HFI_FN(hal_adc_read_mv_cal) {
     HFI_I(mv_addr);
     HFI_I(handle);
@@ -90,7 +90,7 @@ HFI_FN(hal_adc_read_mv_cal) {
     hfi_ret(thread, st);
 }
 
-// function hal_adc_read_avg(handle, samples: integer; var raw: integer): integer
+// function hal_adc_read_avg(handle, samples: integer; var raw: uint32): integer
 HFI_FN(hal_adc_read_avg) {
     HFI_I(raw_addr);
     HFI_I(samples);
@@ -102,8 +102,7 @@ HFI_FN(hal_adc_read_avg) {
     hfi_ret(thread, st);
 }
 
-// function hal_adc_read_burst(handle: integer; var samples: integer; count, sample_rate_hz: integer): integer
-// The samples are stored in `count` consecutive integers.
+// function hal_adc_read_burst(handle: integer; var samples: integer; count: integer; sample_rate_hz: uint32): integer
 HFI_FN(hal_adc_read_burst) {
     HFI_U(rate);
     HFI_I(count);
@@ -133,7 +132,7 @@ HFI_FN(hal_adc_read_temp_cdeg) {
     hfi_ret(thread, st);
 }
 
-// function hal_adc_read_vref_mv(var mv: integer): integer
+// function hal_adc_read_vref_mv(var mv: uint32): integer
 HFI_FN(hal_adc_read_vref_mv) {
     HFI_I(addr);
     uint32_t v = 0;
@@ -142,7 +141,7 @@ HFI_FN(hal_adc_read_vref_mv) {
     hfi_ret(thread, st);
 }
 
-// function hal_adc_read_vdd_mv(var mv: integer): integer
+// function hal_adc_read_vdd_mv(var mv: uint32): integer
 HFI_FN(hal_adc_read_vdd_mv) {
     HFI_I(addr);
     uint32_t v = 0;
@@ -151,7 +150,7 @@ HFI_FN(hal_adc_read_vdd_mv) {
     hfi_ret(thread, st);
 }
 
-// function hal_adc_read_vbat_mv(var mv: integer): integer
+// function hal_adc_read_vbat_mv(var mv: uint32): integer
 HFI_FN(hal_adc_read_vbat_mv) {
     HFI_I(addr);
     uint32_t v = 0;
@@ -162,21 +161,20 @@ HFI_FN(hal_adc_read_vbat_mv) {
 
 static const pas_ext_entry_t k_entries[] = {
     HFI_E("hal_adc", hal_adc_init,
-          "function hal_adc_init(pin, resolution_bits, full_scale_mv, reference, sample_time_ns: integer; var handle: "
-          "integer): integer"),
+          "function hal_adc_init(pin, resolution_bits: integer; full_scale_mv: uint32; reference: integer; "
+          "sample_time_ns: uint32; var handle: integer): integer"),
     HFI_E("hal_adc", hal_adc_deinit, "function hal_adc_deinit(handle: integer): integer"),
-    HFI_E("hal_adc", hal_adc_read_raw, "function hal_adc_read_raw(handle: integer; var raw: integer): integer"),
-    HFI_E("hal_adc", hal_adc_read_mv, "function hal_adc_read_mv(handle: integer; var mv: integer): integer"),
-    HFI_E("hal_adc", hal_adc_read_mv_cal, "function hal_adc_read_mv_cal(handle: integer; var mv: integer): integer"),
-    HFI_E("hal_adc", hal_adc_read_avg,
-          "function hal_adc_read_avg(handle, samples: integer; var raw: integer): integer"),
-    HFI_E(
-        "hal_adc", hal_adc_read_burst,
-        "function hal_adc_read_burst(handle: integer; var samples: integer; count, sample_rate_hz: integer): integer"),
+    HFI_E("hal_adc", hal_adc_read_raw, "function hal_adc_read_raw(handle: integer; var raw: uint32): integer"),
+    HFI_E("hal_adc", hal_adc_read_mv, "function hal_adc_read_mv(handle: integer; var mv: uint32): integer"),
+    HFI_E("hal_adc", hal_adc_read_mv_cal, "function hal_adc_read_mv_cal(handle: integer; var mv: uint32): integer"),
+    HFI_E("hal_adc", hal_adc_read_avg, "function hal_adc_read_avg(handle, samples: integer; var raw: uint32): integer"),
+    HFI_E("hal_adc", hal_adc_read_burst,
+          "function hal_adc_read_burst(handle: integer; var samples: integer; count: integer; sample_rate_hz: uint32): "
+          "integer"),
     HFI_E("hal_adc", hal_adc_read_temp_cdeg, "function hal_adc_read_temp_cdeg(var cdeg: integer): integer"),
-    HFI_E("hal_adc", hal_adc_read_vref_mv, "function hal_adc_read_vref_mv(var mv: integer): integer"),
-    HFI_E("hal_adc", hal_adc_read_vdd_mv, "function hal_adc_read_vdd_mv(var mv: integer): integer"),
-    HFI_E("hal_adc", hal_adc_read_vbat_mv, "function hal_adc_read_vbat_mv(var mv: integer): integer"),
+    HFI_E("hal_adc", hal_adc_read_vref_mv, "function hal_adc_read_vref_mv(var mv: uint32): integer"),
+    HFI_E("hal_adc", hal_adc_read_vdd_mv, "function hal_adc_read_vdd_mv(var mv: uint32): integer"),
+    HFI_E("hal_adc", hal_adc_read_vbat_mv, "function hal_adc_read_vbat_mv(var mv: uint32): integer"),
 };
 
 void hfi_register_adc(void) {

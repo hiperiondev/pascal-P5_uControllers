@@ -3,7 +3,7 @@ from typing import List, Optional, Set
 
 from . import nodes as N
 from . import ptypes as T
-from .parse_expr import ExprParser, is_bool, is_char, is_int, is_numeric, is_real, simple_scalar
+from .parse_expr import ExprParser, is_bool, is_char, is_int, is_integral, is_numeric, is_real, is_uint, simple_scalar
 from .symtab import Ident
 
 
@@ -46,6 +46,8 @@ class StdParser(ExprParser):
         if key in ("abs", "sqr"):
             if is_int(t):
                 rt = T.INTPTR
+            elif is_uint(t):
+                rt = T.UINTPTR
             elif is_real(t):
                 rt = T.REALPTR
         elif key in ("trunc", "round"):
@@ -54,11 +56,13 @@ class StdParser(ExprParser):
         elif key == "ord":
             if simple_scalar(t) or (t.form == T.SCALAR and t is not T.REALPTR):
                 rt = T.INTPTR
+                arg = self.coerce(T.INTPTR, arg)
         elif key == "chr":
-            if is_int(t):
+            if is_integral(t):
                 rt = T.CHARPTR
+                arg = self.coerce(T.INTPTR, arg)
         elif key == "odd":
-            if is_int(t):
+            if is_integral(t):
                 rt = T.BOOLPTR
         elif key in ("succ", "pred"):
             if simple_scalar(t):
@@ -79,8 +83,8 @@ class StdParser(ExprParser):
     def std_func_hint(key: str) -> str:
         return {"abs": "abs takes an integer or a real", "sqr": "sqr takes an integer or a real",
                 "trunc": "trunc takes a real", "round": "round takes a real",
-                "ord": "ord takes an ordinal value (integer, char, boolean or enumeration)",
-                "chr": "chr takes an integer", "odd": "odd takes an integer",
+                "ord": "ord takes an ordinal value (integer, uint32, char, boolean or enumeration)",
+                "chr": "chr takes an integer", "odd": "odd takes an integer or a uint32",
                 "succ": "succ takes an ordinal value", "pred": "pred takes an ordinal value"}.get(
                     key, "this function takes an integer or a real")
 
@@ -157,8 +161,8 @@ class StdParser(ExprParser):
                         if not T.comptypes(ftype.filtype, e.ty):
                             self.error(129, f"cannot read a {T.type_name(ftype.filtype)} component "
                                        f"into a {T.type_name(e.ty)} variable")
-                    elif not (is_int(e.ty) or is_real(e.ty) or is_char(e.ty)):
-                        self.error(116, f"read can only read integers, reals and chars, "
+                    elif not (is_integral(e.ty) or is_real(e.ty) or is_char(e.ty)):
+                        self.error(116, f"read can only read integers, uint32, reals and chars, "
                                    f"not {T.type_name(e.ty)}")
                     else:
                         self.check_assignable_target(e)
@@ -210,10 +214,10 @@ class StdParser(ExprParser):
                         if not T.comptypes(ftype.filtype, t):
                             self.error(129, f"cannot write a {T.type_name(t)} value to a file of "
                                        f"{T.type_name(ftype.filtype)}")
-                    elif not (is_int(t) or is_real(t) or is_char(t) or is_bool(t) or T.string_type(t)
+                    elif not (is_integral(t) or is_real(t) or is_char(t) or is_bool(t) or T.string_type(t)
                               or (t.form == T.ARRAYS and t.conststr)):
                         self.error(116, f"write cannot print a value of type {T.type_name(t)}",
-                                   hint="write prints integers, reals, chars, booleans and strings "
+                                   hint="write prints integers, uint32 values, reals, chars, booleans and strings "
                                    "(packed array [1..n] of char)")
                 if self.sy == "colon":
                     self.insymbol()

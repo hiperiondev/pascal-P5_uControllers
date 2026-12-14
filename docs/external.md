@@ -32,12 +32,13 @@ name of the routine in lower case. The declaration has no body and no `forward`.
 | Parameter | Passed as | Host function reads it with |
 |-----------|-----------|-----------------------------|
 | `integer`, subrange, `char`, `boolean`, enumeration (by value) | an INT stack value | `pas_pop_int()` |
+| `uint32` (by value) | the bit pattern of the word, as an INT stack value | `(uint32_t)pas_pop_int()` |
 | `real` (by value; an integer argument is converted) | a real (`pas_real_t`: a 32-bit float, a 64-bit double with `--real64`) | `pas_pop_real()` |
-| any `var` parameter | the address of the variable (its first cell) | `pas_pop_int()`, then `pas_ext_get_*()` / `pas_ext_put_*()` |
+| any `var` parameter (a `var x: uint32` needs a `uint32` variable) | the address of the variable (its first cell) | `pas_pop_int()`, then `pas_ext_get_*()` / `pas_ext_put_*()` |
 | pointer (by value) | the address | `pas_pop_int()` |
 
-The result of a function is an integer, character, boolean, enumeration, subrange, pointer or real, pushed with
-`pas_push_int()` or `pas_push_real()`. The compiler rejects (error 399) arrays, records and sets passed by value, files,
+The result of a function is an integer, `uint32`, character, boolean, enumeration, subrange, pointer or real, pushed with
+`pas_push_int()` (a `uint32_t` is pushed as `(int32_t)value`) or `pas_push_real()`. The compiler rejects (error 399) arrays, records and sets passed by value, files,
 and procedural or functional parameters; an array or record is passed with `var`. An external routine cannot be passed
 as a parameter either: call it from a routine of the program and pass that one.
 

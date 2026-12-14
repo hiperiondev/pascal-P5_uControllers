@@ -30,7 +30,7 @@ HFI_FN(hal_nvm_erase_all) {
     hfi_ret(thread, hal_nvm_erase_all(ns));
 }
 
-// function hal_nvm_set_u32(var ns: char; ns_n: integer; var key: char; key_n, value: integer): integer
+// function hal_nvm_set_u32(var ns: char; ns_n: integer; var key: char; key_n: integer; value: uint32): integer
 HFI_FN(hal_nvm_set_u32) {
     HFI_U(value);
     HFI_I(key_n);
@@ -43,7 +43,7 @@ HFI_FN(hal_nvm_set_u32) {
     hfi_ret(thread, hal_nvm_set_u32(ns, key, value));
 }
 
-// function hal_nvm_get_u32(var ns: char; ns_n: integer; var key: char; key_n: integer; var value: integer): integer
+// function hal_nvm_get_u32(var ns: char; ns_n: integer; var key: char; key_n: integer; var value: uint32): integer
 HFI_FN(hal_nvm_get_u32) {
     HFI_I(value_addr);
     HFI_I(key_n);
@@ -105,9 +105,8 @@ HFI_FN(hal_nvm_set_blob) {
     hfi_ret(thread, hal_nvm_set_blob(ns, key, data, (size_t)n));
 }
 
-// function hal_nvm_get_blob(var ns: char; ns_n: integer; var key: char; key_n: integer; var data: char; var len:
-//                           integer): integer
-// `len` holds the capacity of `data` on entry and the size of the stored value on return.
+// function hal_nvm_get_blob(var ns: char; ns_n: integer; var key: char; key_n: integer; var data: char;
+//                           var len: integer): integer
 HFI_FN(hal_nvm_get_blob) {
     HFI_I(len_addr);
     HFI_I(data_a);
@@ -182,10 +181,11 @@ static const pas_ext_entry_t k_entries[] = {
     HFI_E("hal_nvm", hal_nvm_erase,
           "function hal_nvm_erase(var ns: char; ns_n: integer; var key: char; key_n: integer): integer"),
     HFI_E("hal_nvm", hal_nvm_erase_all, "function hal_nvm_erase_all(var ns: char; ns_n: integer): integer"),
-    HFI_E("hal_nvm", hal_nvm_set_u32,
-          "function hal_nvm_set_u32(var ns: char; ns_n: integer; var key: char; key_n, value: integer): integer"),
+    HFI_E(
+        "hal_nvm", hal_nvm_set_u32,
+        "function hal_nvm_set_u32(var ns: char; ns_n: integer; var key: char; key_n: integer; value: uint32): integer"),
     HFI_E("hal_nvm", hal_nvm_get_u32,
-          "function hal_nvm_get_u32(var ns: char; ns_n: integer; var key: char; key_n: integer; var value: integer): "
+          "function hal_nvm_get_u32(var ns: char; ns_n: integer; var key: char; key_n: integer; var value: uint32): "
           "integer"),
     HFI_E("hal_nvm", hal_nvm_set_i32,
           "function hal_nvm_set_i32(var ns: char; ns_n: integer; var key: char; key_n, value: integer): integer"),

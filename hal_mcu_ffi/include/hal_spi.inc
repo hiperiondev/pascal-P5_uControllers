@@ -3,7 +3,7 @@
 
 function hal_spi_bus_init(bus, sck_pin, mosi_pin, miso_pin: integer): integer; external 'hal_spi';
 function hal_spi_bus_deinit(bus: integer): integer; external 'hal_spi';
-function hal_spi_dev_init(bus, cs_pin, clock_hz, mode: integer; cs_active_low: boolean; bit_order, dummy_byte, timeout_ms: integer; var handle: integer): integer; external 'hal_spi';
+function hal_spi_dev_init(bus, cs_pin: integer; clock_hz: uint32; mode: integer; cs_active_low: boolean; bit_order, dummy_byte: integer; timeout_ms: uint32; var handle: integer): integer; external 'hal_spi';
 function hal_spi_dev_deinit(handle: integer): integer; external 'hal_spi';
 function hal_spi_transfer(handle: integer; var tx: char; var rx: char; n: integer): integer; external 'hal_spi';
 function hal_spi_write(handle: integer; var tx: char; n: integer): integer; external 'hal_spi';
@@ -15,4 +15,4 @@ function hal_spi_async_status(handle: integer): integer; external 'hal_spi';
 function hal_spi_async_fetch(handle: integer; var rx: char; n: integer): integer; external 'hal_spi';
 function hal_spi_slave_init(bus, sck_pin, mosi_pin, miso_pin, cs_pin, mode, bit_order: integer): integer; external 'hal_spi';
 function hal_spi_slave_deinit(bus: integer): integer; external 'hal_spi';
-function hal_spi_slave_transfer(bus: integer; var tx: char; var rx: char; n: integer; var transferred: integer; timeout_ms: integer): integer; external 'hal_spi';
+function hal_spi_slave_transfer(bus: integer; var tx: char; var rx: char; n: integer; var transferred: integer; timeout_ms: uint32): integer; external 'hal_spi';

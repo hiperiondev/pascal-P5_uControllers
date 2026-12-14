@@ -255,6 +255,46 @@ still compile. The clause must be the last element of the `case`; a label list a
 clause a selector that matches no label is the run-time error P5-3 (ISO 7185). `parse_stmt.py` builds `Case.default` and
 `st_Case` of `irgen_stmt.py` generates the clause where it would otherwise emit the trap.
 
+## Constant expressions
+
+`parse_decl.py` evaluates constant expressions while it parses (`const_expression`, `const_simple`, `const_term`,
+`const_factor`, `const_function`, `const_arith`, `const_compare`, `const_int`). They are accepted where ISO 7185 takes a
+constant: the right side of a `const` declaration, the bounds of a subrange, the labels of a `case` and the tag
+constants of a variant. The grammar is the one of an expression (`+ - * / div mod`, `and`, `or`, `not`, the relational
+operators and parentheses over constants, character and string literals and the constants already declared), plus the
+functions `abs`, `sqr`, `odd`, `ord`, `chr`, `succ`, `pred`, `trunc` and `round`. The evaluation uses the rules of the
+runtime: `div` truncates toward zero, `mod` is never negative, an integer result outside `-maxint..maxint` is error 203
+and a division by zero or an operand that is not a constant is error 401 ("Error in constant expression").
+`CONSTEXPRBEG` is the set of symbols that start such an expression (`CONSTBEG` plus `(` and `not`). The lower bound of a
+subrange may start with a constant identifier but not with a parenthesis, because a `(` at that point opens an
+enumeration.
+
+## The type `uint32`
+
+`uint32` is a predeclared scalar type (`T.UINTPTR` in `ptypes.py`, bounds 0..4294967295, one cell). Its value is the bit
+pattern of the 32-bit cell read as unsigned, so a value above `maxint` is a negative cell that the services of the
+group `arith` interpret as unsigned. The lexer accepts integer literals up to 4294967295 (`int_const_type` gives them
+the type `uint32` above `maxint`, error 203 above 4294967295) and `iconst` wraps such a constant to the signed cell.
+
+The parser decides the conversions (`parse_expr.py`: `is_uint`, `is_integral`, `to_uint`, `to_int`, `coerce`). An operand
+pair that holds a `uint32` and an `integer` gets the `N.Conv` node on the `integer` side and the node has mode `uint`;
+`uint32` with a `real` converts the `uint32` with `ToReal` (`UTOREAL`). The same coercion applies to assignments, value
+parameters, array indexes, `for` bounds, `case` labels and the arguments of `ord` and `chr`. `var` parameters keep the
+exact type (error 199). `irgen_expr.py` turns the nodes into services:
+
+| Operation | Services |
+|-----------|----------|
+| `+ - * div mod`, `sqr` | `UADD USUB UMUL UDIV UMOD USQR`: overflow is `TRAP_OVERFLOW`, a zero divisor is `ZERODIV` or `MODDIV` |
+| `< <= > >=` | `UCMP` with the relation as argument (`EQU` and `NOT` serve `=` and `<>`) |
+| `N.Conv` between `integer` and `uint32` | `CHK 0..maxint`, `TRAP_RANGE` (a constant is converted at compile time) |
+| `uint32` to `real` | `UTOREAL` |
+| `succ`, `pred` | `UADD`, `USUB` of 1 |
+| `write`, `read` | `WR_UINT`, `RD_UINT` |
+
+`abs` of a `uint32` is the identity. Unary minus is an error, and a `uint32` is not allowed as an array index type
+(error 149) or as the base of a set (error 169). A `for` loop over a `uint32` variable checks that its bounds are in
+0..`maxint` (`check_loop_bound`).
+
 ## Optimizer
 
 The optimizer is a pipeline of passes in separate files. `optimizer.py` is the pass manager: it builds the list of passes

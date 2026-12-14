@@ -14,7 +14,7 @@ static hal_net_socket_t *sock_of(int32_t handle) {
     return i < 0 ? NULL : &g_sock[i];
 }
 
-// function hal_net_resolve(var host: char; n: integer; var addr: integer; timeout_ms: integer): integer
+// function hal_net_resolve(var host: char; n: integer; var addr: integer; timeout_ms: uint32): integer
 HFI_FN(hal_net_resolve) {
     HFI_U(timeout);
     HFI_I(addr_a);
@@ -61,7 +61,7 @@ HFI_FN(hal_net_socket_close) {
     hfi_ret(thread, st);
 }
 
-// function hal_net_connect(handle, addr, port, timeout_ms: integer): integer
+// function hal_net_connect(handle, addr, port: integer; timeout_ms: uint32): integer
 HFI_FN(hal_net_connect) {
     HFI_U(timeout);
     HFI_I(port);
@@ -87,8 +87,7 @@ HFI_FN(hal_net_listen) {
     hfi_ret(thread, s == NULL ? HAL_ERR_INVALID_ARG : hal_net_listen(s, (uint8_t)backlog));
 }
 
-// function hal_net_accept(listen_handle: integer; var client_handle, client_addr: integer; timeout_ms: integer):
-//                         integer
+// function hal_net_accept(listen_handle: integer; var client_handle, client_addr: integer; timeout_ms: uint32): integer
 HFI_FN(hal_net_accept) {
     HFI_U(timeout);
     HFI_I(addr_a);
@@ -118,7 +117,7 @@ HFI_FN(hal_net_accept) {
     hfi_ret(thread, st);
 }
 
-// function hal_net_send(handle: integer; var data: char; n: integer; var sent: integer; timeout_ms: integer): integer
+// function hal_net_send(handle: integer; var data: char; n: integer; var sent: integer; timeout_ms: uint32): integer
 HFI_FN(hal_net_send) {
     HFI_U(timeout);
     HFI_I(sent_a);
@@ -152,7 +151,7 @@ HFI_FN(hal_net_sendto) {
     hfi_ret(thread, st);
 }
 
-// function hal_net_recv(handle: integer; var buf: char; n: integer; var got: integer; timeout_ms: integer): integer
+// function hal_net_recv(handle: integer; var buf: char; n: integer; var got: integer; timeout_ms: uint32): integer
 HFI_FN(hal_net_recv) {
     HFI_U(timeout);
     HFI_I(got_a);
@@ -173,7 +172,7 @@ HFI_FN(hal_net_recv) {
 }
 
 // function hal_net_recvfrom(handle: integer; var buf: char; n: integer; var got, src_addr, src_port: integer;
-//                           timeout_ms: integer): integer
+//                           timeout_ms: uint32): integer
 HFI_FN(hal_net_recvfrom) {
     HFI_U(timeout);
     HFI_I(port_a);
@@ -212,27 +211,28 @@ HFI_FN(hal_net_is_connected) {
 
 static const pas_ext_entry_t k_entries[] = {
     HFI_E("hal_net", hal_net_resolve,
-          "function hal_net_resolve(var host: char; n: integer; var addr: integer; timeout_ms: integer): integer"),
+          "function hal_net_resolve(var host: char; n: integer; var addr: integer; timeout_ms: uint32): integer"),
     HFI_E("hal_net", hal_net_socket_open, "function hal_net_socket_open(proto: integer; var handle: integer): integer"),
     HFI_E("hal_net", hal_net_socket_close, "function hal_net_socket_close(handle: integer): integer"),
-    HFI_E("hal_net", hal_net_connect, "function hal_net_connect(handle, addr, port, timeout_ms: integer): integer"),
+    HFI_E("hal_net", hal_net_connect,
+          "function hal_net_connect(handle, addr, port: integer; timeout_ms: uint32): integer"),
     HFI_E("hal_net", hal_net_bind, "function hal_net_bind(handle, port: integer): integer"),
     HFI_E("hal_net", hal_net_listen, "function hal_net_listen(handle, backlog: integer): integer"),
     HFI_E("hal_net", hal_net_accept,
           "function hal_net_accept(listen_handle: integer; var client_handle, client_addr: integer; timeout_ms: "
-          "integer): integer"),
+          "uint32): integer"),
     HFI_E("hal_net", hal_net_send,
-          "function hal_net_send(handle: integer; var data: char; n: integer; var sent: integer; timeout_ms: integer): "
+          "function hal_net_send(handle: integer; var data: char; n: integer; var sent: integer; timeout_ms: uint32): "
           "integer"),
     HFI_E("hal_net", hal_net_sendto,
           "function hal_net_sendto(handle: integer; var data: char; n, addr, port: integer; var sent: integer): "
           "integer"),
     HFI_E("hal_net", hal_net_recv,
-          "function hal_net_recv(handle: integer; var buf: char; n: integer; var got: integer; timeout_ms: integer): "
+          "function hal_net_recv(handle: integer; var buf: char; n: integer; var got: integer; timeout_ms: uint32): "
           "integer"),
     HFI_E("hal_net", hal_net_recvfrom,
-          "function hal_net_recvfrom(handle: integer; var buf: char; n: integer; var got, src_addr, src_port: "
-          "integer; timeout_ms: integer): integer"),
+          "function hal_net_recvfrom(handle: integer; var buf: char; n: integer; var got, src_addr, src_port: integer; "
+          "timeout_ms: uint32): integer"),
     HFI_E("hal_net", hal_net_is_connected,
           "function hal_net_is_connected(handle: integer; var connected: boolean): integer"),
 };

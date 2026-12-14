@@ -189,8 +189,8 @@ HFI_FN(hal_ble_char_handle) {
     pas_push_int(thread, h);
 }
 
-// function hal_ble_start_advertising(var name: char; name_n, interval_ms: integer; connectable: boolean; var manuf:
-//                                    char; manuf_n: integer): integer
+// function hal_ble_start_advertising(var name: char; name_n: integer; interval_ms: uint32; connectable: boolean;
+//                                    var manuf: char; manuf_n: integer): integer
 HFI_FN(hal_ble_start_advertising) {
     HFI_I(manuf_n);
     HFI_I(manuf_a);
@@ -247,7 +247,7 @@ HFI_FN(hal_ble_get_connected) {
     hfi_ret(thread, st);
 }
 
-// function hal_ble_scan_start(duration_ms: integer): integer
+// function hal_ble_scan_start(duration_ms: uint32): integer
 HFI_FN(hal_ble_scan_start) {
     HFI_U(duration);
     hfi_queue_clear(&g_scans);
@@ -280,7 +280,7 @@ HFI_FN(hal_ble_scan_next) {
     pas_push_bool(thread, got);
 }
 
-// function hal_ble_connect(var addr: char; is_public: boolean; timeout_ms: integer): integer
+// function hal_ble_connect(var addr: char; is_public: boolean; timeout_ms: uint32): integer
 HFI_FN(hal_ble_connect) {
     HFI_U(timeout);
     HFI_B(is_public);
@@ -331,20 +331,20 @@ static const pas_ext_entry_t k_entries[] = {
     HFI_E("hal_ble", hal_ble_svc_commit, "function hal_ble_svc_commit: integer"),
     HFI_E("hal_ble", hal_ble_char_handle, "function hal_ble_char_handle(svc, index: integer): integer"),
     HFI_E("hal_ble", hal_ble_start_advertising,
-          "function hal_ble_start_advertising(var name: char; name_n, interval_ms: integer; connectable: boolean; var "
-          "manuf: char; manuf_n: integer): integer"),
+          "function hal_ble_start_advertising(var name: char; name_n: integer; interval_ms: uint32; connectable: "
+          "boolean; var manuf: char; manuf_n: integer): integer"),
     HFI_E("hal_ble", hal_ble_stop_advertising, "function hal_ble_stop_advertising: integer"),
     HFI_E("hal_ble", hal_ble_notify, "function hal_ble_notify(handle: integer; var data: char; n: integer): integer"),
     HFI_E("hal_ble", hal_ble_disconnect, "function hal_ble_disconnect: integer"),
     HFI_E("hal_ble", hal_ble_get_connected,
           "function hal_ble_get_connected(var connected: boolean; var peer: char; var is_public: boolean): integer"),
-    HFI_E("hal_ble", hal_ble_scan_start, "function hal_ble_scan_start(duration_ms: integer): integer"),
+    HFI_E("hal_ble", hal_ble_scan_start, "function hal_ble_scan_start(duration_ms: uint32): integer"),
     HFI_E("hal_ble", hal_ble_scan_stop, "function hal_ble_scan_stop: integer"),
     HFI_E("hal_ble", hal_ble_scan_next,
           "function hal_ble_scan_next(var rssi_dbm: integer; var addr: char; var is_public: boolean; var adv: char; "
           "cap: integer; var adv_len: integer): boolean"),
     HFI_E("hal_ble", hal_ble_connect,
-          "function hal_ble_connect(var addr: char; is_public: boolean; timeout_ms: integer): integer"),
+          "function hal_ble_connect(var addr: char; is_public: boolean; timeout_ms: uint32): integer"),
     HFI_E("hal_ble", hal_ble_event_next, "function hal_ble_event_next(var event: integer): boolean"),
     HFI_E("hal_ble", hal_ble_write_next,
           "function hal_ble_write_next(var handle: integer; var data: char; cap: integer; var len: integer): boolean"),

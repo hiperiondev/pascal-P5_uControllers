@@ -1,7 +1,7 @@
 // grp_real.c
-// Group `real`: the type real. Conversion between real and integer (`trunc`, `round`, and the integer operand that
-// becomes a real), the arithmetic and comparison of reals, `/`, real constants, and `abs` and `sqr` of a real.
-// The real format of `write` and `read` is in the group `realio`, the functions of `math` in the group `math`.
+// Group `real`: the type real. Conversion between real and integer (`trunc`, `round`, and the integer or `uint32`
+// operand that becomes a real), the arithmetic and comparison of reals, `/`, real constants, and `abs` and `sqr` of a
+// real. The real format of `write` and `read` is in the group `realio`, the functions of `math` in the group `math`.
 #include <tgmath.h> // trunc, round, fabs: the float or the double version, as the type of the real says
 
 #include "pas_rt.h"
@@ -12,6 +12,8 @@ static void real_call(vm_thread_t **thread, uint8_t fn, uint32_t arg) {
     switch (fn) {
         case FFI_TOREAL:
             PAS_RET_REAL(thread, (pas_real_t)pas_pop_int(thread));
+        case FFI_UTOREAL:
+            PAS_RET_REAL(thread, (pas_real_t)(uint32_t)pas_pop_int(thread));
         case FFI_RADD:
         case FFI_RSUB:
         case FFI_RMUL: {

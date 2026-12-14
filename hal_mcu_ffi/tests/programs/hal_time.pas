@@ -3,7 +3,8 @@ program haltime(output);
 const
 {$include 'hal_const.inc'}
 var
-  hi, lo, hi2, lo2, t, h, i, n, state, mn, mx, y, mo, d, hh, mi, s, wd, v, flash, ram, cores, len, cause: integer;
+  h, i, src, y, mo, d, hh, mi, s, wd, cores, len, cause: integer;
+  hi, lo, hi2, lo2, t, n, state, mn, mx, v, flash, ram: uint32;
   rnd: array [1..16] of char;
   uid: array [1..16] of char;
   ok: boolean;
@@ -98,6 +99,6 @@ begin
   writeln('retained ', v: 1);
   check(33, hal_sleep_wakeup_timer(5));
   check(34, hal_system_sleep(hal_sleep_idle));
-  check(35, hal_system_get_wake_source(v));
+  check(35, hal_system_get_wake_source(src));
   writeln('done')
 end.

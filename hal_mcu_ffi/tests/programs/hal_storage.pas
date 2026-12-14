@@ -5,7 +5,8 @@ const
 var
   ns, key, key2, data, back: array [1..16] of char;
   pns, pkey, pkey2, pdata: packed array [1..8] of char;
-  size, esize, wsize, ev, n, v, i, len: integer;
+  n, i, len, iv: integer;
+  size, esize, wsize, ev, v: uint32;
   ro: boolean;
   src, dst: array [1..32] of char;
   msg: array [1..9] of char;
@@ -35,12 +36,12 @@ begin
   { NVM }
   check(1, hal_nvm_init);
   check(2, hal_nvm_erase_all(ns[1], 8));
-  check(3, hal_nvm_set_u32(ns[1], 8, key[1], 7, -1));
+  check(3, hal_nvm_set_u32(ns[1], 8, key[1], 7, 4294967295));
   check(4, hal_nvm_get_u32(ns[1], 8, key[1], 7, v));
   writeln('u32 ', v: 1);
   check(5, hal_nvm_set_i32(ns[1], 8, key[1], 7, -42));
-  check(6, hal_nvm_get_i32(ns[1], 8, key[1], 7, v));
-  writeln('i32 ', v: 1);
+  check(6, hal_nvm_get_i32(ns[1], 8, key[1], 7, iv));
+  writeln('i32 ', iv: 1);
   check(7, hal_nvm_set_blob(ns[1], 8, key2[1], 4, data[1], 8));
   len := 16;
   check(8, hal_nvm_get_blob(ns[1], 8, key2[1], 4, back[1], len));

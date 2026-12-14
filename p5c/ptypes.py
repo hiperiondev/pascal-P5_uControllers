@@ -27,6 +27,8 @@ SCALAR, SUBRANGE, POINTER, POWER, ARRAYS, RECORDS, FILES, TAGFLD, VARIANT = (
 # a declaration is too large (error 245).
 INT_SIZE, REAL_SIZE, CHAR_SIZE, BOOL_SIZE, SET_SIZE, PTR_SIZE = 4, 8, 1, 1, 32, 4
 MAXINT = 2147483647
+# Largest value of the type `uint32`.
+UINT_MAX = 4294967295
 # Largest number of members of a set.
 SET_LIMIT = 256
 
@@ -86,6 +88,9 @@ def make_scalar(name: str, size: int) -> Type:
 INTPTR = make_scalar("integer", INT_SIZE)
 REALPTR = make_scalar("real", REAL_SIZE)
 CHARPTR = make_scalar("char", CHAR_SIZE)
+# `uint32`: unsigned 32 bits. A value lives in a cell as the bit pattern of the number, so 2**31 and above are the
+# patterns that a signed integer reads as negative numbers.
+UINTPTR = make_scalar("uint32", INT_SIZE)
 BOOLPTR = make_scalar("boolean", BOOL_SIZE)
 BOOLPTR.declared = True      # false and true are enumeration constants
 # The type of `nil`: a pointer that points to nothing.
@@ -95,6 +100,11 @@ NILPTR.name = "nil"
 TEXTPTR = Type(FILES, 1)
 TEXTPTR.filtype = CHARPTR
 TEXTPTR.name = "text"
+
+
+def int_const_type(value: int) -> Type:
+    """Type of an integer constant: integer up to maxint, uint32 above it."""
+    return INTPTR if value <= MAXINT else UINTPTR
 
 
 def is_scalar_type(t: Optional[Type]) -> bool:
@@ -152,6 +162,8 @@ def bounds(t: Optional[Type]):
     if t.form == SCALAR:
         if t is INTPTR:
             return (-MAXINT, MAXINT)
+        if t is UINTPTR:
+            return (0, UINT_MAX)
         if t is CHARPTR:
             return (0, 255)
         if t.declared:

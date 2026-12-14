@@ -27,7 +27,7 @@ HFI_FN(hal_bt_spp_connected) {
     hfi_ret(thread, st);
 }
 
-// function hal_bt_spp_write(var data: char; n, timeout_ms: integer): integer
+// function hal_bt_spp_write(var data: char; n: integer; timeout_ms: uint32): integer
 HFI_FN(hal_bt_spp_write) {
     HFI_U(timeout);
     HFI_I(n);
@@ -37,7 +37,7 @@ HFI_FN(hal_bt_spp_write) {
     hfi_ret(thread, hal_bt_spp_write(buf, (size_t)n, timeout));
 }
 
-// function hal_bt_spp_read(var buf: char; n: integer; var got: integer; timeout_ms: integer): integer
+// function hal_bt_spp_read(var buf: char; n: integer; var got: integer; timeout_ms: uint32): integer
 HFI_FN(hal_bt_spp_read) {
     HFI_U(timeout);
     HFI_I(got_a);
@@ -68,9 +68,10 @@ static const pas_ext_entry_t k_entries[] = {
     HFI_E("hal_bt", hal_bt_spp_init, "function hal_bt_spp_init(var name: char; n: integer): integer"),
     HFI_E("hal_bt", hal_bt_spp_deinit, "function hal_bt_spp_deinit: integer"),
     HFI_E("hal_bt", hal_bt_spp_connected, "function hal_bt_spp_connected(var connected: boolean): integer"),
-    HFI_E("hal_bt", hal_bt_spp_write, "function hal_bt_spp_write(var data: char; n, timeout_ms: integer): integer"),
+    HFI_E("hal_bt", hal_bt_spp_write,
+          "function hal_bt_spp_write(var data: char; n: integer; timeout_ms: uint32): integer"),
     HFI_E("hal_bt", hal_bt_spp_read,
-          "function hal_bt_spp_read(var buf: char; n: integer; var got: integer; timeout_ms: integer): integer"),
+          "function hal_bt_spp_read(var buf: char; n: integer; var got: integer; timeout_ms: uint32): integer"),
     HFI_E("hal_bt", hal_bt_spp_available, "function hal_bt_spp_available(var count: integer): integer"),
 };
 

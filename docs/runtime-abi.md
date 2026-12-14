@@ -34,6 +34,12 @@ Services for procedural parameters, non-local jumps and fused operations:
 `TAGSET`, `NEWT` and `DISPT` tables carry, for each tag, the offset, the value and the variant it
 selects, so that a change of variant is checked by variant instead of by tag value.
 
+Unsigned services (`UADD`, `USUB`, `UMUL`, `UDIV`, `UMOD`, `USQR`, `UCMP`, `UTOREAL`, `WR_UINT`, `RD_UINT`, numbered 143
+to 152) work on the type `uint32`, whose value is the bit pattern of a 32-bit cell read as unsigned. The arithmetic
+services trap with `TRAP_OVERFLOW` when the result leaves 0..4294967295 and with the division traps for a zero divisor.
+`UCMP` takes the relation (0 to 5, in the order of `ICMP`) as its argument and pushes a boolean. `UADD`, `USUB`, `UMUL`,
+`UDIV`, `UMOD`, `USQR` and `UCMP` are in the group `arith`, `UTOREAL` in `real`, `WR_UINT` and `RD_UINT` in `text`.
+
 Ordinal services: `CHR` (range 0..255), `SUCC` and `PRED` (the argument is a table entry `lo, hi`; `lo > hi` means that
 the result has no range to check). They are in the group `ordinal`.
 

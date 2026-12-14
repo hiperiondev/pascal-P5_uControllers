@@ -24,25 +24,25 @@ static void timer_callback(void *arg) {
     hfi_counter_add(&((timer_slot_t *)arg)->fired);
 }
 
-// procedure hal_time_us(var hi, lo: integer)
+// procedure hal_time_us(var hi, lo: uint32)
 HFI_FN(hal_time_us) {
     HFI_I(lo);
     HFI_I(hi);
     hfi_put_u64(hi, lo, hal_time_us());
 }
 
-// function hal_millis: integer
+// function hal_millis: uint32
 HFI_FN(hal_millis) {
     pas_push_int(thread, (int32_t)hal_millis());
 }
 
-// procedure hal_delay_us(us: integer)
+// procedure hal_delay_us(us: uint32)
 HFI_FN(hal_delay_us) {
     HFI_U(us);
     hal_delay_us(us);
 }
 
-// procedure hal_delay_ms(ms: integer)
+// procedure hal_delay_ms(ms: uint32)
 HFI_FN(hal_delay_ms) {
     HFI_U(ms);
     hal_delay_ms(ms);
@@ -62,7 +62,7 @@ HFI_FN(hal_timer_create) {
     hfi_ret(thread, HAL_OK);
 }
 
-// function hal_timer_start(handle, mode, period_us: integer): integer
+// function hal_timer_start(handle, mode: integer; period_us: uint32): integer
 HFI_FN(hal_timer_start) {
     HFI_U(period);
     HFI_I(mode);
@@ -83,7 +83,7 @@ HFI_FN(hal_timer_stop) {
     hfi_ret(thread, t == NULL ? HAL_ERR_INVALID_ARG : hal_timer_stop(&t->timer));
 }
 
-// function hal_timer_fired(handle: integer): integer
+// function hal_timer_fired(handle: integer): uint32
 HFI_FN(hal_timer_fired) {
     HFI_I(handle);
     timer_slot_t *t = timer_of(handle);
@@ -104,14 +104,14 @@ HFI_FN(hal_timer_destroy) {
 }
 
 static const pas_ext_entry_t k_entries[] = {
-    HFI_E("hal_timer", hal_time_us, "procedure hal_time_us(var hi, lo: integer)"),
-    HFI_E("hal_timer", hal_millis, "function hal_millis: integer"),
-    HFI_E("hal_timer", hal_delay_us, "procedure hal_delay_us(us: integer)"),
-    HFI_E("hal_timer", hal_delay_ms, "procedure hal_delay_ms(ms: integer)"),
+    HFI_E("hal_timer", hal_time_us, "procedure hal_time_us(var hi, lo: uint32)"),
+    HFI_E("hal_timer", hal_millis, "function hal_millis: uint32"),
+    HFI_E("hal_timer", hal_delay_us, "procedure hal_delay_us(us: uint32)"),
+    HFI_E("hal_timer", hal_delay_ms, "procedure hal_delay_ms(ms: uint32)"),
     HFI_E("hal_timer", hal_timer_create, "function hal_timer_create(var handle: integer): integer"),
-    HFI_E("hal_timer", hal_timer_start, "function hal_timer_start(handle, mode, period_us: integer): integer"),
+    HFI_E("hal_timer", hal_timer_start, "function hal_timer_start(handle, mode: integer; period_us: uint32): integer"),
     HFI_E("hal_timer", hal_timer_stop, "function hal_timer_stop(handle: integer): integer"),
-    HFI_E("hal_timer", hal_timer_fired, "function hal_timer_fired(handle: integer): integer"),
+    HFI_E("hal_timer", hal_timer_fired, "function hal_timer_fired(handle: integer): uint32"),
     HFI_E("hal_timer", hal_timer_destroy, "function hal_timer_destroy(handle: integer): integer"),
 };
 

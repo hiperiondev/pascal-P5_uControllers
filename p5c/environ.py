@@ -15,7 +15,7 @@ ENTRY_ORDER = (
     "integer", "real", "char", "boolean", "text", "false", "true", "input", "output", "prd", "prr",
     "get", "put", "reset", "rewrite", "read", "write", "pack", "unpack", "new", "readln", "writeln",
     "abs", "sqr", "trunc", "odd", "ord", "chr", "pred", "succ", "eof", "eoln",
-    "sin", "cos", "exp", "sqrt", "ln", "arctan", "maxint", "round", "page", "dispose",
+    "sin", "cos", "exp", "sqrt", "ln", "arctan", "maxint", "round", "page", "dispose", "uint32",
 )
 
 
@@ -26,7 +26,7 @@ def make_standard_scope() -> Scope:
     made = {}
 
     for name, ty in (("integer", T.INTPTR), ("real", T.REALPTR), ("char", T.CHARPTR),
-                     ("boolean", T.BOOLPTR), ("text", T.TEXTPTR)):
+                     ("boolean", T.BOOLPTR), ("text", T.TEXTPTR), ("uint32", T.UINTPTR)):
         i = Ident(name, TYPES)
         i.idtype = ty
         made[name] = i

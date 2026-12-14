@@ -15,8 +15,9 @@ static void event_callback(uint8_t port, hal_uart_event_t event, void *arg) {
     }
 }
 
-// function hal_uart_init(port, tx_pin, rx_pin, rts_pin, cts_pin, baud, data_bits, parity, stop, flow, rx_buffer,
-//                        tx_buffer: integer; rs485: boolean; de_pin: integer; de_active_low: boolean): integer
+// function hal_uart_init(port, tx_pin, rx_pin, rts_pin, cts_pin: integer; baud: uint32;
+//                        data_bits, parity, stop, flow, rx_buffer, tx_buffer: integer; rs485: boolean; de_pin: integer;
+//                        de_active_low: boolean): integer
 HFI_FN(hal_uart_init) {
     HFI_B(de_low);
     HFI_I(de_pin);
@@ -57,14 +58,14 @@ HFI_FN(hal_uart_deinit) {
     hfi_ret(thread, hal_uart_deinit((uint8_t)port));
 }
 
-// function hal_uart_set_baud(port, baud: integer): integer
+// function hal_uart_set_baud(port: integer; baud: uint32): integer
 HFI_FN(hal_uart_set_baud) {
     HFI_U(baud);
     HFI_I(port);
     hfi_ret(thread, hal_uart_set_baud((uint8_t)port, baud));
 }
 
-// function hal_uart_write(port: integer; var data: char; n, timeout_ms: integer): integer
+// function hal_uart_write(port: integer; var data: char; n: integer; timeout_ms: uint32): integer
 HFI_FN(hal_uart_write) {
     HFI_U(timeout);
     HFI_I(n);
@@ -89,7 +90,7 @@ HFI_FN(hal_uart_write_nb) {
     hfi_ret(thread, st);
 }
 
-// function hal_uart_read(port: integer; var buf: char; n: integer; var got: integer; timeout_ms: integer): integer
+// function hal_uart_read(port: integer; var buf: char; n: integer; var got: integer; timeout_ms: uint32): integer
 HFI_FN(hal_uart_read) {
     HFI_U(timeout);
     HFI_I(got_addr);
@@ -124,7 +125,7 @@ HFI_FN(hal_uart_flush) {
     hfi_ret(thread, hal_uart_flush((uint8_t)port));
 }
 
-// function hal_uart_tx_wait(port, timeout_ms: integer): integer
+// function hal_uart_tx_wait(port: integer; timeout_ms: uint32): integer
 HFI_FN(hal_uart_tx_wait) {
     HFI_U(timeout);
     HFI_I(port);
@@ -137,7 +138,7 @@ HFI_FN(hal_uart_rx_clear) {
     hfi_ret(thread, hal_uart_rx_clear((uint8_t)port));
 }
 
-// function hal_uart_get_errors(port: integer; var flags: integer): integer
+// function hal_uart_get_errors(port: integer; var flags: uint32): integer
 HFI_FN(hal_uart_get_errors) {
     HFI_I(flags_addr);
     HFI_I(port);
@@ -164,7 +165,7 @@ HFI_FN(hal_uart_disable_events) {
     hfi_ret(thread, hal_uart_set_callback((uint8_t)port, NULL, NULL));
 }
 
-// function hal_uart_events(port: integer): integer
+// function hal_uart_events(port: integer): uint32
 HFI_FN(hal_uart_events) {
     HFI_I(port);
     uint32_t mask = 0;
@@ -174,14 +175,14 @@ HFI_FN(hal_uart_events) {
     pas_push_int(thread, (int32_t)mask);
 }
 
-// function hal_uart_send_break(port, duration_us: integer): integer
+// function hal_uart_send_break(port: integer; duration_us: uint32): integer
 HFI_FN(hal_uart_send_break) {
     HFI_U(duration);
     HFI_I(port);
     hfi_ret(thread, hal_uart_send_break((uint8_t)port, duration));
 }
 
-// function hal_uart_putc(port, c, timeout_ms: integer): integer
+// function hal_uart_putc(port, c: integer; timeout_ms: uint32): integer
 HFI_FN(hal_uart_putc) {
     HFI_U(timeout);
     HFI_I(c);
@@ -189,7 +190,7 @@ HFI_FN(hal_uart_putc) {
     hfi_ret(thread, hal_uart_putc((uint8_t)port, (uint8_t)c, timeout));
 }
 
-// function hal_uart_getc(port: integer; var c: integer; timeout_ms: integer): integer
+// function hal_uart_getc(port: integer; var c: integer; timeout_ms: uint32): integer
 HFI_FN(hal_uart_getc) {
     HFI_U(timeout);
     HFI_I(c_addr);
@@ -201,30 +202,31 @@ HFI_FN(hal_uart_getc) {
 }
 
 static const pas_ext_entry_t k_entries[] = {
-    HFI_E("hal_uart", hal_uart_init,
-          "function hal_uart_init(port, tx_pin, rx_pin, rts_pin, cts_pin, baud, data_bits, parity, stop, flow, "
-          "rx_buffer, tx_buffer: integer; rs485: boolean; de_pin: integer; de_active_low: boolean): integer"),
+    HFI_E(
+        "hal_uart", hal_uart_init,
+        "function hal_uart_init(port, tx_pin, rx_pin, rts_pin, cts_pin: integer; baud: uint32; data_bits, parity, "
+        "stop, flow, rx_buffer, tx_buffer: integer; rs485: boolean; de_pin: integer; de_active_low: boolean): integer"),
     HFI_E("hal_uart", hal_uart_deinit, "function hal_uart_deinit(port: integer): integer"),
-    HFI_E("hal_uart", hal_uart_set_baud, "function hal_uart_set_baud(port, baud: integer): integer"),
+    HFI_E("hal_uart", hal_uart_set_baud, "function hal_uart_set_baud(port: integer; baud: uint32): integer"),
     HFI_E("hal_uart", hal_uart_write,
-          "function hal_uart_write(port: integer; var data: char; n, timeout_ms: integer): integer"),
+          "function hal_uart_write(port: integer; var data: char; n: integer; timeout_ms: uint32): integer"),
     HFI_E("hal_uart", hal_uart_write_nb,
           "function hal_uart_write_nb(port: integer; var data: char; n: integer; var written: integer): integer"),
     HFI_E("hal_uart", hal_uart_read,
-          "function hal_uart_read(port: integer; var buf: char; n: integer; var got: integer; timeout_ms: integer): "
+          "function hal_uart_read(port: integer; var buf: char; n: integer; var got: integer; timeout_ms: uint32): "
           "integer"),
     HFI_E("hal_uart", hal_uart_available, "function hal_uart_available(port: integer; var count: integer): integer"),
     HFI_E("hal_uart", hal_uart_flush, "function hal_uart_flush(port: integer): integer"),
-    HFI_E("hal_uart", hal_uart_tx_wait, "function hal_uart_tx_wait(port, timeout_ms: integer): integer"),
+    HFI_E("hal_uart", hal_uart_tx_wait, "function hal_uart_tx_wait(port: integer; timeout_ms: uint32): integer"),
     HFI_E("hal_uart", hal_uart_rx_clear, "function hal_uart_rx_clear(port: integer): integer"),
-    HFI_E("hal_uart", hal_uart_get_errors, "function hal_uart_get_errors(port: integer; var flags: integer): integer"),
+    HFI_E("hal_uart", hal_uart_get_errors, "function hal_uart_get_errors(port: integer; var flags: uint32): integer"),
     HFI_E("hal_uart", hal_uart_enable_events, "function hal_uart_enable_events(port: integer): integer"),
     HFI_E("hal_uart", hal_uart_disable_events, "function hal_uart_disable_events(port: integer): integer"),
-    HFI_E("hal_uart", hal_uart_events, "function hal_uart_events(port: integer): integer"),
-    HFI_E("hal_uart", hal_uart_send_break, "function hal_uart_send_break(port, duration_us: integer): integer"),
-    HFI_E("hal_uart", hal_uart_putc, "function hal_uart_putc(port, c, timeout_ms: integer): integer"),
+    HFI_E("hal_uart", hal_uart_events, "function hal_uart_events(port: integer): uint32"),
+    HFI_E("hal_uart", hal_uart_send_break, "function hal_uart_send_break(port: integer; duration_us: uint32): integer"),
+    HFI_E("hal_uart", hal_uart_putc, "function hal_uart_putc(port, c: integer; timeout_ms: uint32): integer"),
     HFI_E("hal_uart", hal_uart_getc,
-          "function hal_uart_getc(port: integer; var c: integer; timeout_ms: integer): integer"),
+          "function hal_uart_getc(port: integer; var c: integer; timeout_ms: uint32): integer"),
 };
 
 void hfi_register_uart(void) {

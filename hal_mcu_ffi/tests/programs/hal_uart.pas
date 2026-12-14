@@ -6,7 +6,8 @@ const
 var
   out, inp: array [1..16] of char;
   txt: packed array [1..5] of char;
-  i, n, flags, ev, c: integer;
+  i, n, c: integer;
+  flags, ev: uint32;
 {$include 'hal_uart.inc'}
 
 procedure check(what: integer; code: integer);

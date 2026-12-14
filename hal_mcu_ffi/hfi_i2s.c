@@ -4,8 +4,9 @@
 
 #if HFI_WITH_I2S
 
-// function hal_i2s_init(port, direction: integer; slave: boolean; format, sample_rate_hz, bits, channels, bclk_pin,
-//                       ws_pin, data_out_pin, data_in_pin: integer; use_mclk: boolean; mclk_pin: integer): integer
+// function hal_i2s_init(port, direction: integer; slave: boolean; format: integer; sample_rate_hz: uint32;
+//                       bits, channels, bclk_pin, ws_pin, data_out_pin, data_in_pin: integer; use_mclk: boolean;
+//                       mclk_pin: integer): integer
 HFI_FN(hal_i2s_init) {
     HFI_I(mclk);
     HFI_B(use_mclk);
@@ -42,8 +43,7 @@ HFI_FN(hal_i2s_deinit) {
     hfi_ret(thread, hal_i2s_deinit((uint8_t)port));
 }
 
-// function hal_i2s_write(port: integer; var data: char; n: integer; var written: integer; timeout_ms: integer):
-//                        integer
+// function hal_i2s_write(port: integer; var data: char; n: integer; var written: integer; timeout_ms: uint32): integer
 HFI_FN(hal_i2s_write) {
     HFI_U(timeout);
     HFI_I(written_addr);
@@ -58,7 +58,7 @@ HFI_FN(hal_i2s_write) {
     hfi_ret(thread, st);
 }
 
-// function hal_i2s_read(port: integer; var data: char; n: integer; var got: integer; timeout_ms: integer): integer
+// function hal_i2s_read(port: integer; var data: char; n: integer; var got: integer; timeout_ms: uint32): integer
 HFI_FN(hal_i2s_read) {
     HFI_U(timeout);
     HFI_I(got_addr);
@@ -79,14 +79,15 @@ HFI_FN(hal_i2s_read) {
 
 static const pas_ext_entry_t k_entries[] = {
     HFI_E("hal_i2s", hal_i2s_init,
-          "function hal_i2s_init(port, direction: integer; slave: boolean; format, sample_rate_hz, bits, channels, "
-          "bclk_pin, ws_pin, data_out_pin, data_in_pin: integer; use_mclk: boolean; mclk_pin: integer): integer"),
+          "function hal_i2s_init(port, direction: integer; slave: boolean; format: integer; sample_rate_hz: uint32; "
+          "bits, channels, bclk_pin, ws_pin, data_out_pin, data_in_pin: integer; use_mclk: boolean; mclk_pin: "
+          "integer): integer"),
     HFI_E("hal_i2s", hal_i2s_deinit, "function hal_i2s_deinit(port: integer): integer"),
     HFI_E("hal_i2s", hal_i2s_write,
           "function hal_i2s_write(port: integer; var data: char; n: integer; var written: integer; timeout_ms: "
-          "integer): integer"),
+          "uint32): integer"),
     HFI_E("hal_i2s", hal_i2s_read,
-          "function hal_i2s_read(port: integer; var data: char; n: integer; var got: integer; timeout_ms: integer): "
+          "function hal_i2s_read(port: integer; var data: char; n: integer; var got: integer; timeout_ms: uint32): "
           "integer"),
 };
 

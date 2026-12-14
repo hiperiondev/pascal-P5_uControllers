@@ -11,6 +11,12 @@ from .vmisa import TRAP
 INT_DEFAULT = -2147483648     # "no width" / "no fraction" marker understood by the runtime
 
 
+def wrap32(n: int) -> int:
+    """The signed 32-bit value with the bit pattern of `n`: a uint32 value of 2**31 or more is held as a negative
+    number on the VM stack and in the cells."""
+    return n - (1 << 32) if n > T.MAXINT else n
+
+
 class GenBase:
     """Emission and storage helpers shared by the expression and statement generators."""
 
@@ -39,7 +45,8 @@ class GenBase:
         return self.emit("ffi", name, arg, line)
 
     def iconst(self, n: int) -> None:
-        self.emit("iconst", int(n))
+        """Push the integer `n`; a uint32 constant above maxint is pushed as its 32-bit pattern."""
+        self.emit("iconst", wrap32(int(n)))
 
     def vm(self, name: str) -> None:
         self.emit("vm", name)

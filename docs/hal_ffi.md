@@ -80,8 +80,9 @@ port. Pins have the same meaning as in C: `hal_pin_none` is -1 and `hal_pin_defa
 | `hal_status_t` result | an `integer` function result: 0 is `hal_ok`, negative values are the `hal_err_*` codes |
 | value returned through a pointer | a `var` parameter after the arguments |
 | `bool` | `boolean` |
-| `uint8_t`, `uint16_t`, `uint32_t`, enumerations | `integer` (32 bits; a `uint32_t` of 2^31 or more is seen as a negative number) |
-| `uint64_t` (`hal_time_us`, `hal_rtc_get_unix`) | two integers, high word first: `hal_time_us(hi, lo)` |
+| `uint32_t` | `uint32` (0 to 4294967295): a value of 2^31 or more is not negative; a `var` parameter needs a `uint32` variable |
+| `uint8_t`, `uint16_t`, enumerations | `integer` |
+| `uint64_t` (`hal_time_us`, `hal_rtc_get_unix`) | two `uint32` words, high word first: `hal_time_us(hi, lo)` |
 | `const void *data, size_t len` | `var data: char; n: integer`: the first element of an unpacked `array of char` and the count |
 | `void *buf, size_t len` plus the length read | `var buf: char; n: integer; var got: integer` |
 | string (`const char *`) | `var s: char; n: integer`, not terminated; at most 95 characters |
@@ -93,6 +94,12 @@ port. Pins have the same meaning as in C: `hal_pin_none` is -1 and `hal_pin_defa
 A byte is the code of a character, 0 to 255 (`chr` and `ord`). One call moves at most 1024 bytes; a longer block is
 the run-time error "Value out of range". With `p5c --real64` every cell is 64 bits wide and everything above is the
 same: the tests run in both widths.
+
+Every parameter, `var` parameter and result that the C prototype declares as `uint32_t` (timeouts, frequencies,
+masks, identifiers, counters of events, the elapsed time, the words of a CRC) is a `uint32` in Pascal. An `integer`
+expression converts to `uint32` when it is passed by value (a negative value is the run-time error "Value out of
+range"), but a `var` argument needs the exact type: declare the variable that receives the value as `uint32`. A
+`size_t` count, a pin (`hal_pin_none` is -1), a handle and a packed IPv4 address stay `integer`.
 
 A handle that is not valid, or a table that is full, is reported as `hal_err_invalid_arg` or `hal_err_no_mem`. The
 tables have fixed sizes: 16 GPIO interrupt pins, 32 interrupt vectors, 8 SPI devices, 16 ADC channels, 16 PWM outputs, 8 timers, 8 counters, 4 1-Wire buses, 8
@@ -178,9 +185,9 @@ words: `hal_bit_and`, `hal_bit_or`, `hal_bit_xor`, `hal_bit_not`, `hal_bit_shl`,
 (arithmetic), `hal_bit_rol`, `hal_bit_ror`, `hal_bit_test` (returns a boolean), `hal_bit_set`, `hal_bit_clear`,
 `hal_bit_toggle`, `hal_bit_extract`, `hal_bit_insert` and `hal_bit_count`. They are functions of the C helpers, so they
 do not depend on the port and cannot fail. A shift count of 32 or more gives 0 (`hal_bit_sar` gives all ones or 0 from the
-sign bit), a rotation is taken modulo 32, and a bit index of 32 or more changes nothing. A Pascal `integer` is 32-bit
-signed: a word with bit 31 set appears negative, and the bits are the same. As with every function, the result is
-assigned: `x := hal_bit_and(x, 255);`. `hal_mcu_ffi/tests/programs/hal_bits.pas` shows each one.
+sign bit), a rotation is taken modulo 32, and a bit index of 32 or more changes nothing. The words are `uint32` values,
+so a word with bit 31 set is a value of 2147483648 or more. As with every function, the result is
+assigned: `x := hal_bit_and(x, 255);` with `x: uint32`. `hal_mcu_ffi/tests/programs/hal_bits.pas` shows each one.
 
 ## Ports and tests
 

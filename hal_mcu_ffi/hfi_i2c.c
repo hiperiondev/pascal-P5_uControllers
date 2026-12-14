@@ -30,7 +30,7 @@ static size_t on_request(void *arg, uint8_t *buf, size_t max) {
     return n;
 }
 
-// function hal_i2c_init(port, sda_pin, scl_pin, freq_hz: integer; internal_pullup: boolean): integer
+// function hal_i2c_init(port, sda_pin, scl_pin: integer; freq_hz: uint32; internal_pullup: boolean): integer
 HFI_FN(hal_i2c_init) {
     HFI_B(pullup);
     HFI_U(freq);
@@ -51,7 +51,7 @@ HFI_FN(hal_i2c_deinit) {
     hfi_ret(thread, hal_i2c_deinit((uint8_t)port));
 }
 
-// function hal_i2c_write(port, addr: integer; var data: char; n, timeout_ms: integer): integer
+// function hal_i2c_write(port, addr: integer; var data: char; n: integer; timeout_ms: uint32): integer
 HFI_FN(hal_i2c_write) {
     HFI_U(timeout);
     HFI_I(n);
@@ -63,7 +63,7 @@ HFI_FN(hal_i2c_write) {
     hfi_ret(thread, hal_i2c_write((uint8_t)port, (uint8_t)addr, buf, (size_t)n, timeout));
 }
 
-// function hal_i2c_read(port, addr: integer; var data: char; n, timeout_ms: integer): integer
+// function hal_i2c_read(port, addr: integer; var data: char; n: integer; timeout_ms: uint32): integer
 HFI_FN(hal_i2c_read) {
     HFI_U(timeout);
     HFI_I(n);
@@ -80,8 +80,8 @@ HFI_FN(hal_i2c_read) {
     hfi_ret(thread, st);
 }
 
-// function hal_i2c_write_read(port, addr: integer; var tx: char; tx_n: integer; var rx: char; rx_n,
-//                             timeout_ms: integer): integer
+// function hal_i2c_write_read(port, addr: integer; var tx: char; tx_n: integer; var rx: char; rx_n: integer;
+//                             timeout_ms: uint32): integer
 HFI_FN(hal_i2c_write_read) {
     HFI_U(timeout);
     HFI_I(rx_n);
@@ -101,7 +101,7 @@ HFI_FN(hal_i2c_write_read) {
     hfi_ret(thread, st);
 }
 
-// function hal_i2c_probe(port, addr, timeout_ms: integer): integer
+// function hal_i2c_probe(port, addr: integer; timeout_ms: uint32): integer
 HFI_FN(hal_i2c_probe) {
     HFI_U(timeout);
     HFI_I(addr);
@@ -115,8 +115,7 @@ HFI_FN(hal_i2c_recover) {
     hfi_ret(thread, hal_i2c_recover((uint8_t)port));
 }
 
-// function hal_i2c_scan(port: integer; var found: char; max: integer; var count: integer; timeout_ms: integer):
-//                       integer
+// function hal_i2c_scan(port: integer; var found: char; max: integer; var count: integer; timeout_ms: uint32): integer
 HFI_FN(hal_i2c_scan) {
     HFI_U(timeout);
     HFI_I(count_addr);
@@ -135,8 +134,8 @@ HFI_FN(hal_i2c_scan) {
     hfi_ret(thread, st);
 }
 
-// function hal_i2c_slave_init(port, sda_pin, scl_pin, freq_hz: integer; internal_pullup: boolean; address: integer):
-//                             integer
+// function hal_i2c_slave_init(port, sda_pin, scl_pin: integer; freq_hz: uint32; internal_pullup: boolean;
+//                             address: integer): integer
 HFI_FN(hal_i2c_slave_init) {
     HFI_I(address);
     HFI_B(pullup);
@@ -208,7 +207,7 @@ HFI_FN(hal_i2c_slave_set_reply) {
     hfi_ret(thread, HAL_OK);
 }
 
-// function hal_i2c_read_reg(port, addr, reg: integer; var data: char; n, timeout_ms: integer): integer
+// function hal_i2c_read_reg(port, addr, reg: integer; var data: char; n: integer; timeout_ms: uint32): integer
 HFI_FN(hal_i2c_read_reg) {
     HFI_U(timeout);
     HFI_I(n);
@@ -226,7 +225,7 @@ HFI_FN(hal_i2c_read_reg) {
     hfi_ret(thread, st);
 }
 
-// function hal_i2c_write_reg8(port, addr, reg, value, timeout_ms: integer): integer
+// function hal_i2c_write_reg8(port, addr, reg, value: integer; timeout_ms: uint32): integer
 HFI_FN(hal_i2c_write_reg8) {
     HFI_U(timeout);
     HFI_I(value);
@@ -238,32 +237,33 @@ HFI_FN(hal_i2c_write_reg8) {
 
 static const pas_ext_entry_t k_entries[] = {
     HFI_E("hal_i2c", hal_i2c_init,
-          "function hal_i2c_init(port, sda_pin, scl_pin, freq_hz: integer; internal_pullup: boolean): integer"),
+          "function hal_i2c_init(port, sda_pin, scl_pin: integer; freq_hz: uint32; internal_pullup: boolean): integer"),
     HFI_E("hal_i2c", hal_i2c_deinit, "function hal_i2c_deinit(port: integer): integer"),
     HFI_E("hal_i2c", hal_i2c_write,
-          "function hal_i2c_write(port, addr: integer; var data: char; n, timeout_ms: integer): integer"),
+          "function hal_i2c_write(port, addr: integer; var data: char; n: integer; timeout_ms: uint32): integer"),
     HFI_E("hal_i2c", hal_i2c_read,
-          "function hal_i2c_read(port, addr: integer; var data: char; n, timeout_ms: integer): integer"),
+          "function hal_i2c_read(port, addr: integer; var data: char; n: integer; timeout_ms: uint32): integer"),
     HFI_E("hal_i2c", hal_i2c_write_read,
-          "function hal_i2c_write_read(port, addr: integer; var tx: char; tx_n: integer; var rx: char; rx_n, "
-          "timeout_ms: integer): integer"),
-    HFI_E("hal_i2c", hal_i2c_probe, "function hal_i2c_probe(port, addr, timeout_ms: integer): integer"),
+          "function hal_i2c_write_read(port, addr: integer; var tx: char; tx_n: integer; var rx: char; rx_n: integer; "
+          "timeout_ms: uint32): integer"),
+    HFI_E("hal_i2c", hal_i2c_probe, "function hal_i2c_probe(port, addr: integer; timeout_ms: uint32): integer"),
     HFI_E("hal_i2c", hal_i2c_recover, "function hal_i2c_recover(port: integer): integer"),
     HFI_E("hal_i2c", hal_i2c_scan,
           "function hal_i2c_scan(port: integer; var found: char; max: integer; var count: integer; timeout_ms: "
-          "integer): integer"),
+          "uint32): integer"),
     HFI_E("hal_i2c", hal_i2c_slave_init,
-          "function hal_i2c_slave_init(port, sda_pin, scl_pin, freq_hz: integer; internal_pullup: boolean; address: "
-          "integer): integer"),
+          "function hal_i2c_slave_init(port, sda_pin, scl_pin: integer; freq_hz: uint32; internal_pullup: boolean; "
+          "address: integer): integer"),
     HFI_E("hal_i2c", hal_i2c_slave_deinit, "function hal_i2c_slave_deinit(port: integer): integer"),
     HFI_E("hal_i2c", hal_i2c_slave_read,
           "function hal_i2c_slave_read(port: integer; var buf: char; max: integer; var got: integer): integer"),
     HFI_E("hal_i2c", hal_i2c_slave_set_reply,
           "function hal_i2c_slave_set_reply(port: integer; var data: char; n: integer): integer"),
-    HFI_E("hal_i2c", hal_i2c_read_reg,
-          "function hal_i2c_read_reg(port, addr, reg: integer; var data: char; n, timeout_ms: integer): integer"),
+    HFI_E(
+        "hal_i2c", hal_i2c_read_reg,
+        "function hal_i2c_read_reg(port, addr, reg: integer; var data: char; n: integer; timeout_ms: uint32): integer"),
     HFI_E("hal_i2c", hal_i2c_write_reg8,
-          "function hal_i2c_write_reg8(port, addr, reg, value, timeout_ms: integer): integer"),
+          "function hal_i2c_write_reg8(port, addr, reg, value: integer; timeout_ms: uint32): integer"),
 };
 
 void hfi_register_i2c(void) {

@@ -66,14 +66,14 @@ HFI_FN(hal_rtc_set_alarm) {
     hfi_ret(thread, hal_rtc_set_alarm(&dt, alarm_callback, NULL));
 }
 
-// function hal_rtc_set_alarm_in(seconds: integer): integer
+// function hal_rtc_set_alarm_in(seconds: uint32): integer
 HFI_FN(hal_rtc_set_alarm_in) {
     HFI_U(seconds);
     hfi_counter_take(&g_alarm);
     hfi_ret(thread, hal_rtc_set_alarm_in(seconds, alarm_callback, NULL));
 }
 
-// function hal_rtc_alarm_fired: integer
+// function hal_rtc_alarm_fired: uint32
 HFI_FN(hal_rtc_alarm_fired) {
     pas_push_int(thread, (int32_t)hfi_counter_take(&g_alarm));
 }
@@ -89,7 +89,7 @@ HFI_FN(hal_rtc_set_calibration) {
     hfi_ret(thread, hal_rtc_set_calibration(ppm));
 }
 
-// function hal_rtc_get_unix(var hi, lo: integer): integer
+// function hal_rtc_get_unix(var hi, lo: uint32): integer
 HFI_FN(hal_rtc_get_unix) {
     HFI_I(lo);
     HFI_I(hi);
@@ -99,7 +99,7 @@ HFI_FN(hal_rtc_get_unix) {
     hfi_ret(thread, st);
 }
 
-// function hal_rtc_set_unix(seconds: integer): integer
+// function hal_rtc_set_unix(seconds: uint32): integer
 HFI_FN(hal_rtc_set_unix) {
     HFI_U(seconds);
     hfi_ret(thread, hal_rtc_set_unix(seconds));
@@ -114,12 +114,12 @@ static const pas_ext_entry_t k_entries[] = {
     HFI_E("hal_rtc", hal_rtc_is_valid, "function hal_rtc_is_valid(var valid: boolean): integer"),
     HFI_E("hal_rtc", hal_rtc_set_alarm,
           "function hal_rtc_set_alarm(year, month, day, hour, minute, second, weekday: integer): integer"),
-    HFI_E("hal_rtc", hal_rtc_set_alarm_in, "function hal_rtc_set_alarm_in(seconds: integer): integer"),
-    HFI_E("hal_rtc", hal_rtc_alarm_fired, "function hal_rtc_alarm_fired: integer"),
+    HFI_E("hal_rtc", hal_rtc_set_alarm_in, "function hal_rtc_set_alarm_in(seconds: uint32): integer"),
+    HFI_E("hal_rtc", hal_rtc_alarm_fired, "function hal_rtc_alarm_fired: uint32"),
     HFI_E("hal_rtc", hal_rtc_cancel_alarm, "function hal_rtc_cancel_alarm: integer"),
     HFI_E("hal_rtc", hal_rtc_set_calibration, "function hal_rtc_set_calibration(ppm: integer): integer"),
-    HFI_E("hal_rtc", hal_rtc_get_unix, "function hal_rtc_get_unix(var hi, lo: integer): integer"),
-    HFI_E("hal_rtc", hal_rtc_set_unix, "function hal_rtc_set_unix(seconds: integer): integer"),
+    HFI_E("hal_rtc", hal_rtc_get_unix, "function hal_rtc_get_unix(var hi, lo: uint32): integer"),
+    HFI_E("hal_rtc", hal_rtc_set_unix, "function hal_rtc_set_unix(seconds: uint32): integer"),
 };
 
 void hfi_register_rtc(void) {

@@ -8,7 +8,7 @@
  * stack, and the result (when the service has one) is pushed onto it by the service itself.
  *
  * Stack effects use the notation `( before -- after )`, the top of the stack is the
- * rightmost item. Values on the VM stack are INT (integers, characters, booleans,
+ * rightmost item. Values on the VM stack are INT (integers, `uint32` bit patterns, characters, booleans,
  * enumerations, addresses, set handles) or FLOAT (reals: IEEE floats, or 64-bit IEEE doubles with PAS_REAL64; see
  * pas_rt.h and pas_types.h). A comparison
  * executed by the VM produces a BOOL that only `GOTOZ` consumes; use FFI_B2I to turn it into an INT.
@@ -233,7 +233,20 @@ enum ffi_fn {
                           locals, and continues after the call. It is the last step of a batch. */
     FFI_RETSV = 141, /**< ( v -- ) returns from a function: like FFI_RETS, and the value `v` becomes the result that
                           FFI_RETVAL (or the VM instruction GET_RETVAL) pushes right after the call. */
-    FFI_LOCAL = 142  /**< arg = index. ( -- v ) pushes a copy of local number `arg` of the running routine. */
+    FFI_LOCAL = 142, /**< arg = index. ( -- v ) pushes a copy of local number `arg` of the running routine. */
+
+    /* ---- uint32: the unsigned 32-bit type. A value is the bit pattern of the cell read as unsigned ------------ */
+    FFI_UADD = 143,    /**< ( a b -- a+b ) `uint32` addition; TRAP_OVERFLOW when the sum does not fit in 32 bits. */
+    FFI_USUB = 144,    /**< ( a b -- a-b ) `uint32` subtraction; TRAP_OVERFLOW when b is greater than a. */
+    FFI_UMUL = 145,    /**< ( a b -- a*b ) `uint32` multiplication; TRAP_OVERFLOW when the product does not fit. */
+    FFI_UDIV = 146,    /**< ( a b -- a div b ) `uint32` division; TRAP_ZERODIV on a zero divisor. */
+    FFI_UMOD = 147,    /**< ( a b -- a mod b ) `uint32` remainder; TRAP_MODDIV on a zero divisor. */
+    FFI_USQR = 148,    /**< ( a -- a*a ) `uint32` square; TRAP_OVERFLOW when it does not fit. */
+    FFI_UCMP = 149,    /**< arg = relation 0..5 (lt le gt ge eq ne). ( a b -- BOOL ) `uint32` comparison. */
+    FFI_UTOREAL = 150, /**< ( u -- r ) converts a `uint32` to a real. */
+    FFI_WR_UINT = 151, /**< ( f v w -- ) writes a `uint32` in decimal; w = INT32_MIN selects the default width. */
+    FFI_RD_UINT = 152  /**< ( f -- v ) reads a `uint32` in decimal; TRAP_BADINT when no digits follow (a sign `-` is
+                            not accepted), TRAP_READRANGE above 4294967295. */
 };
 
 /**
@@ -256,13 +269,13 @@ enum ffi_fn {
 /** @brief Identifiers of the groups. Every enumerator must be written as `NAME = number,` on its own line. */
 enum pas_group {
     PAS_GRP_MATH = 0,    /**< `sin`, `cos`, `arctan`, `exp`, `ln`, `sqrt`. */
-    PAS_GRP_REAL = 1,    /**< Reals: `trunc`, `round`, `/`, real constants, arithmetic, comparison. */
-    PAS_GRP_ARITH = 2,   /**< `abs`, `sqr` of an integer and `odd`. */
+    PAS_GRP_REAL = 1,    /**< Reals: `trunc`, `round`, `/`, real constants, arithmetic, comparison, `uint32` to real. */
+    PAS_GRP_ARITH = 2,   /**< `abs`, `sqr` of an integer, `odd`, `uint32` arithmetic and comparison. */
     PAS_GRP_ORDINAL = 3, /**< `chr`, `succ`, `pred` (`ord` needs no service). */
     PAS_GRP_HEAP = 4,    /**< `new` and `dispose`, with the free blocks and the variant tags they track. */
     PAS_GRP_PACK = 5,    /**< `pack` and `unpack`. */
     PAS_GRP_FILE = 6,  /**< File objects: `reset`, `rewrite`, `get`, `put`, `eof`, the buffer variable, typed files. */
-    PAS_GRP_TEXT = 7,  /**< Text files: `read`, `readln`, `write`, `writeln`, `page`, `eoln` (not the real format). */
+    PAS_GRP_TEXT = 7,  /**< Text files: `read`, `write` (also `uint32`), `readln`, `writeln`, `page`, `eoln`. */
     PAS_GRP_REALIO = 8 /**< The real format of `write` and `read` (field width and fraction, reading a real). */
 };
 
@@ -273,9 +286,10 @@ enum pas_group {
 
 #define PAS_GRP_MATH_SERVICES FFI_SQRT, FFI_SIN, FFI_COS, FFI_EXP, FFI_LN, FFI_ARCTAN
 #define PAS_GRP_REAL_SERVICES                                                                                          \
-    FFI_TOREAL, FFI_TRUNC, FFI_ROUND, FFI_ABSR, FFI_SQRR, FFI_NEGR, FFI_RDIV, FFI_RELR, FFI_RADD, FFI_RSUB, FFI_RMUL,  \
-        FFI_RCONST
-#define PAS_GRP_ARITH_SERVICES   FFI_ABSI, FFI_SQRI, FFI_ODD
+    FFI_TOREAL, FFI_UTOREAL, FFI_TRUNC, FFI_ROUND, FFI_ABSR, FFI_SQRR, FFI_NEGR, FFI_RDIV, FFI_RELR, FFI_RADD,         \
+        FFI_RSUB, FFI_RMUL, FFI_RCONST
+#define PAS_GRP_ARITH_SERVICES                                                                                         \
+    FFI_ABSI, FFI_SQRI, FFI_ODD, FFI_UADD, FFI_USUB, FFI_UMUL, FFI_UDIV, FFI_UMOD, FFI_USQR, FFI_UCMP
 #define PAS_GRP_ORDINAL_SERVICES FFI_CHR, FFI_SUCC, FFI_PRED
 #define PAS_GRP_HEAP_SERVICES    FFI_NEW, FFI_NEWT, FFI_DISPOSE, FFI_DISPT
 #define PAS_GRP_PACK_SERVICES    FFI_PACK, FFI_UNPACK
@@ -283,8 +297,8 @@ enum pas_group {
     FFI_FINIT, FFI_STDFILE, FFI_EXTFILE, FFI_RESET, FFI_REWRITE, FFI_GET, FFI_PUT, FFI_EOF, FFI_FBGET, FFI_FBSET,      \
         FFI_FBADDR, FFI_FBREF, FFI_FILEPUT, FFI_FILEGET
 #define PAS_GRP_TEXT_SERVICES                                                                                          \
-    FFI_EOLN, FFI_PAGE, FFI_WR_INT, FFI_WR_CHAR, FFI_WR_BOOL, FFI_WR_STR, FFI_WR_ARR, FFI_WR_NL, FFI_RD_INT,           \
-        FFI_RD_CHAR, FFI_RD_LN
+    FFI_EOLN, FFI_PAGE, FFI_WR_INT, FFI_WR_UINT, FFI_WR_CHAR, FFI_WR_BOOL, FFI_WR_STR, FFI_WR_ARR, FFI_WR_NL,          \
+        FFI_RD_INT, FFI_RD_UINT, FFI_RD_CHAR, FFI_RD_LN
 #define PAS_GRP_REALIO_SERVICES FFI_WR_REAL, FFI_RD_REAL
 
 #define PAS_GRP_MATH_REQUIRES    0

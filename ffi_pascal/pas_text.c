@@ -1,6 +1,6 @@
 // pas_text.c
-// Group `text`: text files. `read`, `readln`, `write`, `writeln`, `page` and `eoln` on integers, characters, booleans,
-// strings and packed arrays of characters. The real format of `write` and `read` is in the group `realio`.
+// Group `text`: text files. `read`, `readln`, `write`, `writeln`, `page` and `eoln` on integers, `uint32`, characters,
+// booleans, strings and packed arrays of characters. The real format of `write` and `read` is in the group `realio`.
 #include <ctype.h>
 #include <stdlib.h>
 #include <string.h>
@@ -61,6 +61,35 @@ void pas_text_skip_blanks(pfile_t *f) {
         else
             break;
     }
+}
+
+// Reads an unsigned decimal number that fits in 32 bits; a sign is not accepted.
+static uint32_t read_uint(pfile_t *f) {
+    pas_text_skip_blanks(f);
+    int c = pas_file_peek(f);
+    if (c < 0) {
+        pas_trap(TRAP_ENDFILE);
+        return 0;
+    }
+    if (c == '+') {
+        f->tpos++;
+        c = pas_file_peek(f);
+    }
+    if (c < '0' || c > '9') {
+        pas_trap(TRAP_BADINT);
+        return 0;
+    }
+    uint64_t v = 0;
+    while (c >= '0' && c <= '9') {
+        v = v * 10 + (uint64_t)(c - '0');
+        if (v > UINT32_MAX) {
+            pas_trap(TRAP_READRANGE);
+            return 0;
+        }
+        f->tpos++;
+        c = pas_file_peek(f);
+    }
+    return (uint32_t)v;
 }
 
 static int32_t read_int(pfile_t *f) {
@@ -135,6 +164,17 @@ static void text_call(vm_thread_t **thread, uint8_t fn, uint32_t arg) {
             pas_text_put_padded(f, tmp, (size_t)n, w == INT32_MIN ? 11 : w);
             return;
         }
+        case FFI_WR_UINT: {
+            int32_t w = pas_pop_int(thread);
+            uint32_t v = (uint32_t)pas_pop_int(thread);
+            pfile_t *f = pas_file_of(pas_pop_int(thread));
+            if (!f || !pas_file_need_mode(f, MODE_WRITE) || !pas_text_need_width(w))
+                return;
+            char tmp[32];
+            int n = snprintf(tmp, sizeof tmp, "%u", v);
+            pas_text_put_padded(f, tmp, (size_t)n, w == INT32_MIN ? 11 : w);
+            return;
+        }
         case FFI_WR_CHAR: {
             int32_t w = pas_pop_int(thread);
             int32_t v = pas_pop_int(thread);
@@ -198,12 +238,15 @@ static void text_call(vm_thread_t **thread, uint8_t fn, uint32_t arg) {
             return;
         }
         case FFI_RD_INT:
+        case FFI_RD_UINT:
         case FFI_RD_CHAR: {
             pfile_t *f = pas_file_of(pas_pop_int(thread));
             if (!f || !pas_file_need_mode(f, MODE_READ))
                 PAS_RET_INT(thread, 0);
             if (fn == FFI_RD_INT)
                 PAS_RET_INT(thread, read_int(f));
+            if (fn == FFI_RD_UINT)
+                PAS_RET_INT(thread, (int32_t)read_uint(f));
             int c = pas_file_peek(f);
             if (c < 0) {
                 pas_trap(TRAP_ENDFILE);

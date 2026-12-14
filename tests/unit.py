@@ -820,14 +820,14 @@ class GroupTests(unittest.TestCase):
     def test_every_predefined_routine_of_iso_7185_has_its_service_in_the_expected_group(self):
         expected = {
             "math": ("SIN", "COS", "ARCTAN", "EXP", "LN", "SQRT"),
-            "real": ("TRUNC", "ROUND", "RDIV", "RCONST", "ABSR", "SQRR", "TOREAL"),
-            "arith": ("ABSI", "SQRI", "ODD"),
+            "real": ("TRUNC", "ROUND", "RDIV", "RCONST", "ABSR", "SQRR", "TOREAL", "UTOREAL"),
+            "arith": ("ABSI", "SQRI", "ODD", "UADD", "USUB", "UMUL", "UDIV", "UMOD", "USQR", "UCMP"),
             "ordinal": ("CHR", "SUCC", "PRED"),
             "heap": ("NEW", "NEWT", "DISPOSE", "DISPT"),
             "pack": ("PACK", "UNPACK"),
             "file": ("RESET", "REWRITE", "GET", "PUT", "EOF", "FBGET", "FBSET"),
             "text": ("EOLN", "PAGE", "WR_INT", "WR_CHAR", "WR_BOOL", "WR_STR", "WR_ARR", "WR_NL", "RD_INT", "RD_CHAR",
-                     "RD_LN"),
+                     "RD_LN", "WR_UINT", "RD_UINT"),
             "realio": ("WR_REAL", "RD_REAL"),
         }
         for group, names in expected.items():
@@ -912,6 +912,75 @@ class GroupTests(unittest.TestCase):
     def test_a_constant_that_leaves_the_range_is_left_to_the_run_time(self):
         module, _ = PipelineTests.build(self, "program p; var c: char; begin c := chr(300) end.", 2)
         self.assertIn("CHR", [i.a for f in module.functions for i in f.code if i.op == "ffi"])
+
+
+class Uint32AndConstantExpressionTests(unittest.TestCase):
+    """The predeclared type `uint32` and the constant expressions of declarations."""
+
+    def parse(self, source):
+        diags = Diagnostics()
+        diags.add_source("u.pas", source)
+        program = Parser(source, "u.pas", diags, 32).parse_program()
+        return program, diags
+
+    def codes(self, source):
+        return [item.code for item in self.parse(source)[1].items]
+
+    def services(self, source, level=2):
+        program, diags = self.parse(source)
+        self.assertFalse(diags.has_errors, diags.render())
+        module = Module("u.pas", 32)
+        IRGenerator(program, module).generate()
+        optimize(module, level)
+        return [i.a for f in module.functions for i in f.code if i.op == "ffi"]
+
+    def test_an_integer_literal_up_to_4294967295_is_accepted_and_a_larger_one_is_error_203(self):
+        self.assertEqual(self.codes("program p; var u: uint32; begin u := 4294967295 end."), [])
+        self.assertEqual(self.codes("program p; var u: uint32; begin u := 4294967296 end."), [203])
+
+    def test_an_unsigned_operation_uses_the_unsigned_services(self):
+        source = "program p; var a, b: uint32; begin b := 7; a := (b + 1) * 2 div 3 + b mod 4; if a < b then a := 0 end."
+        names = self.services(source, 0)
+        for name in ("UADD", "UMUL", "UDIV", "UMOD", "UCMP"):
+            self.assertIn(name, names)
+
+    def test_a_var_parameter_of_type_uint32_takes_only_a_uint32_variable(self):
+        source = ("program p; var i: integer; u: uint32; procedure q(var x: uint32); begin x := 1 end; "
+                  "begin q(u); q(i) end.")
+        self.assertEqual(self.codes(source), [199])
+
+    def test_an_integer_converts_to_uint32_when_assigned_and_back_with_a_range_check(self):
+        names = self.services("program p; var i: integer; u: uint32; begin i := 5; u := i; i := u end.", 0)
+        self.assertEqual(names.count("CHK"), 2)
+
+    def test_a_constant_that_does_not_fit_uint32_is_error_203(self):
+        self.assertEqual(self.codes("program p; var u: uint32; begin u := -1 end."), [203])
+
+    def test_unary_minus_of_a_uint32_is_an_error(self):
+        self.assertNotEqual(self.codes("program p; var u, v: uint32; begin v := -u end."), [])
+
+    def test_a_uint32_is_not_an_array_index_or_a_set_member_type(self):
+        self.assertEqual(self.codes("program p; var a: array [uint32] of integer; begin end."), [149])
+        self.assertEqual(self.codes("program p; var s: set of uint32; begin end."), [169])
+
+    def test_constants_accept_expressions(self):
+        source = ("program p; const n = 8; m = n * 2 + 1; k = (m - 1) div 4; big = maxint - n; flag = not (n > 3); "
+                  "type r = 0..n - 1; s = -n..n; var a: array [r] of integer; "
+                  "begin case 3 of k + 1: a[0] := 1; m - 10: a[1] := 2 end end.")
+        self.assertEqual(self.codes(source), [])
+
+    def test_constant_expressions_use_the_standard_functions(self):
+        source = "program p; const a = abs(-3); b = sqr(a); c = succ(b); d = ord('A') + 1; e = odd(a); begin end."
+        self.assertEqual(self.codes(source), [])
+
+    def test_a_constant_expression_that_cannot_be_evaluated_is_error_401(self):
+        self.assertEqual(self.codes("program p; const c = 3 div 0; begin end."), [401])
+        self.assertIn(401, P5_ERRORS)
+        self.assertIn(401, P5_HINTS)
+
+    def test_a_subrange_beyond_maxint_is_only_the_whole_uint32(self):
+        self.assertEqual(self.codes("program p; type b = 0..4294967295; var x: b; begin end."), [])
+        self.assertEqual(self.codes("program p; type b = 0..4294967294; var x: b; begin end."), [203])
 
 
 @unittest.skipUnless(os.path.exists(RUNVM), "the runner is not built")

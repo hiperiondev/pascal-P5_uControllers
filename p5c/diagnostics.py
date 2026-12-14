@@ -157,6 +157,7 @@ P5_ERRORS: Dict[int, str] = {
     261: "Label beyond valid integral value (>9999)",
     399: "Feature not implemented",
     400: "Compiler internal error",
+    401: "Error in constant expression",
 }
 
 
@@ -298,6 +299,8 @@ P5_HINTS: Dict[int, str] = {
     244: "the constant must lie in the range of the tag type",
     245: "reduce the size of the array",
     261: "labels are unsigned integers up to 9999",
+    401: "a constant expression combines numbers and constants with + - * / div mod and or not, comparisons, "
+         "parentheses and abs, sqr, odd, ord, chr, succ, pred, trunc, round; its value must fit in its type",
 }
 
 

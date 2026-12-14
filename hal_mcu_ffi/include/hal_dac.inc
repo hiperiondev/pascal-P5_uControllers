@@ -2,5 +2,5 @@
 {$x+}
 
 function hal_dac_init(channel, resolution_bits: integer): integer; external 'hal_dac';
-function hal_dac_write(channel, value: integer): integer; external 'hal_dac';
+function hal_dac_write(channel: integer; value: uint32): integer; external 'hal_dac';
 function hal_dac_deinit(channel: integer): integer; external 'hal_dac';

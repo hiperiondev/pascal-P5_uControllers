@@ -5,6 +5,11 @@ from . import nodes as N
 from . import ptypes as T
 from .irgen_base import GenBase
 from .layout import cells, field_offset, is_aggregate, is_real, is_set
+
+
+def is_uint(t) -> bool:
+    """True for uint32 and its subranges."""
+    return T.host_type(t) is T.UINTPTR
 from .vmisa import TRAP
 
 CMP_VM = {"lt": "LT", "le": "LTE", "gt": "GT", "ge": "GTE", "eq": "EQU"}
@@ -64,7 +69,10 @@ class ExprGen(GenBase):
         real = e.mode == "real"
         self.gen_operand(e.left, real)
         self.gen_operand(e.right, real)
-        if real:
+        if e.mode == "uint" and op not in ("eq", "ne"):
+            # equality of two bit patterns does not depend on the sign, the order does
+            self.ffi("UCMP", CMP_REL[op])
+        elif real:
             # the VM comparison instructions do not understand 64-bit reals, so a comparison of reals is a service
             # in both widths
             self.ffi("RELR", CMP_REL[op])
@@ -93,7 +101,7 @@ class ExprGen(GenBase):
     def gen_operand(self, e: N.Expr, real: bool) -> None:
         self.gen_expr(e)
         if real and not is_real(e.ty):
-            self.ffi("TOREAL")
+            self.ffi("UTOREAL" if is_uint(e.ty) else "TOREAL")
 
     # ---------------------------------------------------------------- values
     def gen_expr(self, e: N.Expr) -> None:
@@ -126,7 +134,11 @@ class ExprGen(GenBase):
             self.gen_binary(e)
         elif isinstance(e, N.ToReal):
             self.gen_expr(e.operand)
-            self.ffi("TOREAL")
+            self.ffi("UTOREAL" if is_uint(e.operand.ty) else "TOREAL")
+        elif isinstance(e, N.Conv):
+            # integer <-> uint32: the value must be a number that both types have, 0..maxint
+            self.gen_expr(e.operand)
+            self.ffi("CHK", self.module.table(0, T.MAXINT, TRAP["RANGE"]))
         elif isinstance(e, N.SetCtor):
             self.gen_setctor(e)
         else:
@@ -280,6 +292,9 @@ class ExprGen(GenBase):
             return
         self.gen_expr(e.left)
         self.gen_expr(e.right)
+        if mode == "uint":
+            self.ffi({"add": "UADD", "sub": "USUB", "mul": "UMUL", "idiv": "UDIV", "imod": "UMOD"}[op])
+            return
         self.ffi({"add": "ADDC", "sub": "SUBC", "mul": "MULC", "idiv": "DIVC", "imod": "MODC"}[op])
 
     @staticmethod
@@ -329,10 +344,11 @@ class ExprGen(GenBase):
     def std_func_body(self, e: N.StdFunc, n: str, a: N.Expr) -> None:
         if n == "abs":
             self.gen_expr(a)
-            self.ffi("ABSR" if is_real(a.ty) else "ABSI")
+            if not is_uint(a.ty):               # a uint32 is never negative
+                self.ffi("ABSR" if is_real(a.ty) else "ABSI")
         elif n == "sqr":
             self.gen_expr(a)
-            self.ffi("SQRR" if is_real(a.ty) else "SQRI")
+            self.ffi("SQRR" if is_real(a.ty) else "USQR" if is_uint(a.ty) else "SQRI")
         elif n in ("trunc", "round"):
             self.gen_operand(a, True)
             self.ffi("TRUNC" if n == "trunc" else "ROUND")
@@ -344,6 +360,10 @@ class ExprGen(GenBase):
         elif n == "odd":
             self.gen_expr(a)
             self.ffi("ODD")
+        elif n in ("succ", "pred") and a.ty is T.UINTPTR:
+            self.gen_expr(a)
+            self.iconst(1)
+            self.ffi("UADD" if n == "succ" else "USUB")
         elif n in ("succ", "pred"):
             self.gen_expr(a)
             b = T.bounds(a.ty)

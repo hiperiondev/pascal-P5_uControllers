@@ -1,19 +1,20 @@
 program halbits(output);
 { Bit operations of the HAL (module hal_sys): and, or, xor, not, shifts, rotations, single bits, bit fields and the
-  population count, on words of 32 bits that Pascal sees as signed integers. }
+  population count, on words of 32 bits that Pascal sees as `uint32`. }
 var
-  vals: array [1..6] of integer;
-  counts: array [1..8] of integer;
+  vals: array [1..6] of uint32;
+  counts: array [1..8] of uint32;
   pos, width: array [1..8] of integer;
-  i, j, v, n: integer;
+  i, j: integer;
+  v, n: uint32;
 {$include 'hal_sys.inc'}
 
 begin
   vals[1] := 0;
   vals[2] := 1;
-  vals[3] := -1;
+  vals[3] := 4294967295;
   vals[4] := 305419896;
-  vals[5] := -maxint;
+  vals[5] := 2147483649;
   vals[6] := 1431655765;
   counts[1] := 0;
   counts[2] := 1;
@@ -21,7 +22,7 @@ begin
   counts[4] := 31;
   counts[5] := 32;
   counts[6] := 33;
-  counts[7] := -1;
+  counts[7] := 4294967295;
   counts[8] := 100;
   pos[1] := 0;  width[1] := 8;
   pos[2] := 4;  width[2] := 4;
@@ -44,7 +45,7 @@ begin
       writeln('  bit ', n: 1, ' test ', hal_bit_test(v, n), ' set ', hal_bit_set(v, n): 1, ' clear ',
               hal_bit_clear(v, n): 1, ' toggle ', hal_bit_toggle(v, n): 1);
       writeln('  field ', pos[j]: 1, ' ', width[j]: 1, ' extract ', hal_bit_extract(v, pos[j], width[j]): 1,
-              ' insert ', hal_bit_insert(v, 165, pos[j], width[j]): 1, ' ', hal_bit_insert(v, -1, pos[j], width[j]): 1)
+              ' insert ', hal_bit_insert(v, 165, pos[j], width[j]): 1, ' ', hal_bit_insert(v, 4294967295, pos[j], width[j]): 1)
     end
   end;
 
