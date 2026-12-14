@@ -29,6 +29,10 @@ static hal_status_t put_text(int32_t addr, int32_t cap, int32_t len_addr, const 
 // function hal_wifi_init(mode: integer): integer
 HFI_FN(hal_wifi_init) {
     HFI_I(mode);
+    if (!hfi_enum_fits(mode, HAL_WIFI_MODE_STA_AP)) {
+        hfi_ret(thread, HAL_ERR_INVALID_ARG);
+        return;
+    }
     hal_status_t st = hal_wifi_init((hal_wifi_mode_t)mode);
     if (st == HAL_OK) {
         hfi_queue_clear(&g_events);
@@ -128,7 +132,8 @@ HFI_FN(hal_wifi_start_ap) {
     HFI_I(ssid_n);
     HFI_I(ssid_a);
     // an argument that does not fit the type of the HAL parameter is an error, not a wrapped value
-    if (channel < 0 || channel > UINT8_MAX || max_clients < 0 || max_clients > UINT8_MAX) {
+    if (channel < 0 || channel > UINT8_MAX || max_clients < 0 || max_clients > UINT8_MAX ||
+        !hfi_enum_fits(security, HAL_WIFI_SEC_WPA2_ENTERPRISE)) {
         hfi_ret(thread, HAL_ERR_INVALID_ARG);
         return;
     }

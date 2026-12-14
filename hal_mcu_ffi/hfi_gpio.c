@@ -41,6 +41,12 @@ HFI_FN(hal_gpio_config) {
     HFI_I(pull);
     HFI_I(mode);
     HFI_I(pin);
+    // a value that is not an enumerator of the HAL type is an error
+    if (!hfi_enum_fits(mode, HAL_GPIO_ANALOG) || !hfi_enum_fits(pull, HAL_GPIO_PULL_DOWN) ||
+        !hfi_enum_fits(speed, HAL_GPIO_SPEED_VERY_HIGH) || !hfi_enum_fits(drive, HAL_GPIO_DRIVE_HIGH)) {
+        hfi_ret(thread, HAL_ERR_INVALID_ARG);
+        return;
+    }
     hal_gpio_config_t cfg = {.pin = (hal_pin_t)pin,
                              .mode = (hal_gpio_mode_t)mode,
                              .pull = (hal_gpio_pull_t)pull,
@@ -83,6 +89,10 @@ HFI_FN(hal_gpio_toggle) {
 HFI_FN(hal_gpio_attach_irq) {
     HFI_I(edge);
     HFI_I(pin);
+    if (!hfi_enum_fits(edge, HAL_GPIO_IRQ_HIGH_LEVEL)) {
+        hfi_ret(thread, HAL_ERR_INVALID_ARG);
+        return;
+    }
     gpio_irq_t *e = irq_find((hal_pin_t)pin);
     if (e == NULL) {
         for (int i = 0; i < GPIO_IRQ_MAX && e == NULL; i++) {
@@ -98,7 +108,9 @@ HFI_FN(hal_gpio_attach_irq) {
     e->pin = (hal_pin_t)pin;
     hfi_counter_take(&e->events);
     hal_status_t st = hal_gpio_attach_irq(e->pin, (hal_gpio_irq_t)edge, irq_callback, e);
-    e->used = (st == HAL_OK);
+    if (st == HAL_OK) {
+        e->used = true;
+    }
     hfi_ret(thread, st);
 }
 

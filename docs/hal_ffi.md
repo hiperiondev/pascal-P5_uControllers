@@ -104,9 +104,15 @@ range"), but a `var` argument needs the exact type: declare the variable that re
 
 An `integer` argument that the C function takes as `uint8_t` or `uint16_t` (a port, a bus, a channel, a device address, a
 register, a TCP port) is checked against that range before the call: a value that does not fit is `hal_err_invalid_arg`,
-it is never wrapped to another port or address. A handle that is not valid, or a table that is full, is reported as `hal_err_invalid_arg` or `hal_err_no_mem`. The
+it is never wrapped to another port or address. The same holds for the fields of a date and time (`hal_rtc_set`,
+`hal_rtc_set_alarm`), for the bits of a resolution (`hal_pwm_init`) and for every argument that stands for an
+enumeration of the HAL (a mode, a pull, an edge, a parity, a security and so on): a value that is not an enumerator
+is `hal_err_invalid_arg`. A handle that is not valid, or a table that is full, is reported as `hal_err_invalid_arg` or `hal_err_no_mem`. The
 tables have fixed sizes: 16 GPIO interrupt pins, 32 interrupt vectors, 8 SPI devices, 16 ADC channels, 16 PWM outputs, 8 timers, 8 counters, 4 1-Wire buses, 8
-sockets, 4 BLE services of up to 8 characteristics.
+sockets, 4 BLE services of up to 8 characteristics, the events of 8 UART ports, the receive counters of 8 CAN
+controllers, 4 I2C slave ports and 32 Wi-Fi scan results. A port of the HAL that has more UART, CAN or I2C ports than
+its table holds does not build (`_Static_assert` in the adapter). A SPI device cannot be released while an
+asynchronous transfer on it is pending: `hal_spi_dev_deinit` returns `hal_err_busy`.
 
 ## Callbacks become polling
 
@@ -135,7 +141,8 @@ that fills up drops the new entries.
 BLE services have no Pascal structure. A service is built in four steps: `hal_ble_svc_begin(uuid16, svc)` (or
 `hal_ble_svc_begin128(uuid, svc)`), one `hal_ble_svc_char(uuid16, props, max_len)` for each characteristic, and
 `hal_ble_svc_commit`. `hal_ble_char_handle(svc, index)` then gives the handle that `hal_ble_notify` and
-`hal_ble_write_next` use.
+`hal_ble_write_next` use. `hal_ble_write_next` stores at most 244 bytes of a written value, but `len` is the length
+that the peer wrote, so `len` can be larger than the number of bytes that `data` received.
 
 ## Static inline helpers
 
@@ -145,8 +152,10 @@ their group: `hal_gpio_toggle`, `hal_gpio_pulse_in_us`, `hal_uart_putc`, `hal_ua
 `hal_pwm_set_percent`, `hal_pwm_set_pulse_us`, `hal_pwm_tone`, `hal_millis`, `hal_wdt_start`, `hal_nvm_get_i32`,
 `hal_nvm_set_i32`, `hal_nvm_get_str`, `hal_nvm_set_str`, `hal_rtc_get_unix`, `hal_rtc_set_unix`,
 `hal_rtc_set_alarm_in`, `hal_rng_u32`, `hal_onewire_read_byte`, `hal_onewire_write_byte`, `hal_status_str` and the CRC
-functions. The others (the conversions of dates, the IPv4 test, the UUID constructor) have no use without the
-structures they work on.
+functions. The others have no Pascal routine: the conversions of dates (`hal_datetime_to_unix`,
+`hal_datetime_from_unix`, `hal_days_in_month`), the IPv4 test, the UUID constructor, which have no use without the
+structures they work on, and `hal_gpio_init`, `hal_gpio_shift_in`, `hal_gpio_shift_out`, `hal_uart_puts`,
+`hal_time_ms` (a 64-bit value), `hal_timeout_expired_ms` and `hal_bit_field_mask`.
 
 ## Modules
 

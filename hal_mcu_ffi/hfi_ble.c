@@ -90,6 +90,11 @@ static hal_status_t add_char(hal_ble_uuid_t uuid, int32_t props, int32_t max_len
     if (g_building == NULL) {
         return HAL_ERR_INVALID_STATE;
     }
+    const int32_t all_props = HAL_BLE_PROP_READ | HAL_BLE_PROP_WRITE | HAL_BLE_PROP_WRITE_NO_RSP | HAL_BLE_PROP_NOTIFY |
+                              HAL_BLE_PROP_INDICATE;
+    if (props < 0 || (props & ~all_props) != 0) {
+        return HAL_ERR_INVALID_ARG;
+    }
     if (g_building->svc.char_count >= SVC_CHARS || max_len < 0) {
         return HAL_ERR_NO_MEM;
     }

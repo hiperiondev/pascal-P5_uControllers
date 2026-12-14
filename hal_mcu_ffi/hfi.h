@@ -230,6 +230,20 @@ hal_status_t hfi_get_ints(int32_t addr, int32_t count, int32_t *out);
  */
 hal_status_t hfi_put_ints(int32_t addr, int32_t count, const int32_t *values);
 
+/**
+ * @brief Tells whether an integer argument is a valid value of an enumeration of the HAL.
+ *
+ * The enumerations of the HAL start at zero and have no gaps, so a value is valid when it lies between zero and the
+ * last enumerator. An adapter rejects any other value with ::HAL_ERR_INVALID_ARG instead of passing it to the port.
+ *
+ * @param v    The value that the Pascal program passed.
+ * @param last The last enumerator of the type.
+ * @return true when `v` is an enumerator of the type.
+ */
+static inline bool hfi_enum_fits(int32_t v, int32_t last) {
+    return v >= 0 && v <= last;
+}
+
 /** @brief Stores a boolean into a `var` parameter. */
 static inline void hfi_put_bool(int32_t addr, bool v) {
     pas_ext_put_int(addr, v ? 1 : 0);

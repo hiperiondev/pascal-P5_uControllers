@@ -9,8 +9,8 @@
 // form `file:line: runtime error [P5-n]: message` followed by the quoted source line, on the
 // standard error output. The VM is used unmodified;
 // the runner compensates its behaviour from the outside:
-//  - the VM clears the modifier bits of an instruction the first time it runs it, so
-//    the pristine opcode byte is restored before every step;
+//  - the VM clears the modifier bits of an instruction the first time it runs it; p5c never emits a modifier bit,
+//    so running a program does not change its code;
 //  - faults of the VM (division by zero, ...) are translated to Pascal run-time errors.
 //
 // Exit status: 0 the program finished, 1 it stopped with a Pascal run-time error, 2 the command line or the program
@@ -83,6 +83,10 @@ static uint32_t rd32(const uint8_t *p) {
     return (uint32_t)p[0] | ((uint32_t)p[1] << 8) | ((uint32_t)p[2] << 16) | ((uint32_t)p[3] << 24);
 }
 
+// Zero bytes that follow the contents of a file in memory, so that the decoder of the VM never reads past the buffer
+// when the last instruction of a damaged image lacks some of its operand bytes.
+#define SLURP_PAD 16
+
 // Reads a whole file; returns NULL when it cannot be read.
 static uint8_t *slurp(const char *path, size_t *len) {
     FILE *f = fopen(path, "rb");
@@ -91,7 +95,7 @@ static uint8_t *slurp(const char *path, size_t *len) {
     uint8_t *buf = NULL;
     long n = -1;
     if (fseek(f, 0, SEEK_END) == 0 && (n = ftell(f)) >= 0 && fseek(f, 0, SEEK_SET) == 0) {
-        buf = malloc((size_t)n + 1);
+        buf = calloc((size_t)n + SLURP_PAD, 1);
         if (buf && fread(buf, 1, (size_t)n, f) != (size_t)n) {
             free(buf);
             buf = NULL;
@@ -350,6 +354,7 @@ int main(int argc, char **argv) {
                 fprintf(stderr, "%s:%u: internal error: VM fault %d at pc %u\n", g_source ? g_source : "<program>",
                         line_of(pc, 0), (int)thread->status, pc);
                 print_source_line(stderr, line_of(pc, 0));
+                ffi_pascal_shutdown();
                 return 3;
             }
             ffi_pascal_raise(t);
@@ -370,6 +375,7 @@ int main(int argc, char **argv) {
             fprintf(stderr, "%s:%u: step limit of %llu instructions reached\n", g_source ? g_source : "<program>",
                     line_of(pc, 0), max_steps);
             print_source_line(stderr, line_of(pc, 0));
+            ffi_pascal_shutdown();
             return 4;
         }
     }

@@ -74,6 +74,10 @@ HFI_FN(hal_core_id) {
 HFI_FN(hal_sleep_wakeup_pin) {
     HFI_I(edge);
     HFI_I(pin);
+    if (!hfi_enum_fits(edge, HAL_WAKE_LOW)) {
+        hfi_ret(thread, HAL_ERR_INVALID_ARG);
+        return;
+    }
     hfi_ret(thread, hal_sleep_wakeup_pin((hal_pin_t)pin, (hal_wake_edge_t)edge));
 }
 
@@ -86,6 +90,10 @@ HFI_FN(hal_sleep_wakeup_timer) {
 // function hal_system_sleep(mode: integer): integer
 HFI_FN(hal_system_sleep) {
     HFI_I(mode);
+    if (!hfi_enum_fits(mode, HAL_SLEEP_HIBERNATE)) {
+        hfi_ret(thread, HAL_ERR_INVALID_ARG);
+        return;
+    }
     hfi_ret(thread, hal_system_sleep((hal_sleep_mode_t)mode));
 }
 

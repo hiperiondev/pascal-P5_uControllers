@@ -6,6 +6,8 @@
 
 #define UART_MAX 8
 
+_Static_assert(HAL_UART_COUNT <= UART_MAX, "the event tables of the adapter must cover every UART port of the HAL");
+
 static volatile uint32_t g_events[UART_MAX];
 
 static void event_callback(uint8_t port, hal_uart_event_t event, void *arg) {
@@ -35,7 +37,9 @@ HFI_FN(hal_uart_init) {
     HFI_I(tx);
     HFI_I(port);
     // an argument that does not fit the type of the HAL parameter is an error, not a wrapped value
-    if (port < 0 || port > UINT8_MAX || data_bits < 0 || data_bits > UINT8_MAX) {
+    if (port < 0 || port > UINT8_MAX || data_bits < 0 || data_bits > UINT8_MAX ||
+        !hfi_enum_fits(parity, HAL_UART_PARITY_ODD) || !hfi_enum_fits(stop, HAL_UART_STOP_2) ||
+        !hfi_enum_fits(flow, HAL_UART_FLOW_RTSCTS)) {
         hfi_ret(thread, HAL_ERR_INVALID_ARG);
         return;
     }

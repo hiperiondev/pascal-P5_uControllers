@@ -621,7 +621,7 @@ static inline uint8_t hal_crc8_maxim_update(uint8_t crc, const void *data, size_
  * @details Every function is `static inline`, ISR-safe and independent of the hardware. A bit index or a shift count
  *          of 32 or more is a valid argument: it never causes undefined behaviour in C, unlike the shift operators
  *          (see each function for its result). The Pascal module `hal_sys` exposes them to programs compiled
- *          with p5c, where the 32-bit operand is an `integer` and a value of 2^31 or more is a negative number.
+ *          with p5c, where the 32-bit operand is a `uint32` (0 to 4294967295).
  * @{
  */
 
@@ -2190,7 +2190,7 @@ static inline hal_status_t hal_datetime_to_unix(const hal_datetime_t *dt, uint64
 static inline hal_status_t hal_datetime_from_unix(uint64_t unix_s, hal_datetime_t *dt) {
     uint64_t days64 = unix_s / 86400u;
     uint32_t secs, z, era, doe, yoe, doy, mp, d, m, y;
-    if (!dt || days64 > 20000000u) {
+    if (!dt || days64 > 23217003u) {
         return HAL_ERR_INVALID_ARG;
     }
     secs = (uint32_t)(unix_s % 86400u);

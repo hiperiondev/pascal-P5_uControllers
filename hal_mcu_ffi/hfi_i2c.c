@@ -5,7 +5,9 @@
 
 #if HFI_WITH_I2C
 
-#define I2C_MAX     4
+#define I2C_MAX 4
+
+_Static_assert(HAL_I2C_COUNT <= I2C_MAX, "the slave tables of the adapter must cover every I2C port of the HAL");
 #define I2C_RX_RING 256
 
 typedef struct {

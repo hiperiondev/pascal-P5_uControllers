@@ -24,7 +24,7 @@ HFI_FN(hal_adc_init) {
     HFI_I(bits);
     HFI_I(pin);
     // an argument that does not fit the type of the HAL parameter is an error, not a wrapped value
-    if (bits < 0 || bits > UINT8_MAX) {
+    if (bits < 0 || bits > UINT8_MAX || !hfi_enum_fits(reference, HAL_ADC_REF_EXTERNAL)) {
         hfi_ret(thread, HAL_ERR_INVALID_ARG);
         return;
     }

@@ -71,7 +71,8 @@ HFI_FN(hal_spi_dev_init) {
     HFI_I(cs);
     HFI_I(bus);
     // an argument that does not fit the type of the HAL parameter is an error, not a wrapped value
-    if (bus < 0 || bus > UINT8_MAX || mode < 0 || mode > UINT8_MAX || dummy < 0 || dummy > UINT8_MAX) {
+    if (bus < 0 || bus > UINT8_MAX || mode < 0 || mode > UINT8_MAX || dummy < 0 || dummy > UINT8_MAX ||
+        !hfi_enum_fits(order, HAL_SPI_BIT_ORDER_LSB)) {
         hfi_ret(thread, HAL_ERR_INVALID_ARG);
         return;
     }
@@ -107,6 +108,11 @@ HFI_FN(hal_spi_dev_deinit) {
         hfi_ret(thread, HAL_ERR_INVALID_ARG);
         return;
     }
+    // the completion callback of a pending transfer keeps a pointer to the slot, so the slot stays in use until it ends
+    if (__atomic_load_n(&s->state, __ATOMIC_SEQ_CST) == ASYNC_PENDING) {
+        hfi_ret(thread, HAL_ERR_BUSY);
+        return;
+    }
     hal_status_t st = hal_spi_dev_deinit(&s->dev);
     g_used[handle - 1] = false;
     hfi_ret(thread, st);
@@ -123,7 +129,8 @@ HFI_FN(hal_spi_transfer) {
         hfi_ret(thread, HAL_ERR_INVALID_ARG);
         return;
     }
-    uint8_t in[HFI_BUF_MAX], out[HFI_BUF_MAX];
+    uint8_t in[HFI_BUF_MAX] = {0};
+    uint8_t out[HFI_BUF_MAX] = {0};
     HFI_TRY(hfi_get_bytes(tx, n, out));
     hal_status_t st = hal_spi_transfer(&s->dev, out, in, (size_t)n);
     HFI_TRY(hfi_put_bytes(rx, n, in));
@@ -155,7 +162,7 @@ HFI_FN(hal_spi_read) {
         hfi_ret(thread, HAL_ERR_INVALID_ARG);
         return;
     }
-    uint8_t in[HFI_BUF_MAX];
+    uint8_t in[HFI_BUF_MAX] = {0};
     if (n < 0 || n > HFI_BUF_MAX) {
         pas_trap(TRAP_RANGE);
         return;
@@ -243,7 +250,7 @@ HFI_FN(hal_spi_slave_init) {
     HFI_I(sck);
     HFI_I(bus);
     // an argument that does not fit the type of the HAL parameter is an error, not a wrapped value
-    if (bus < 0 || bus > UINT8_MAX || mode < 0 || mode > UINT8_MAX) {
+    if (bus < 0 || bus > UINT8_MAX || mode < 0 || mode > UINT8_MAX || !hfi_enum_fits(order, HAL_SPI_BIT_ORDER_LSB)) {
         hfi_ret(thread, HAL_ERR_INVALID_ARG);
         return;
     }
@@ -282,7 +289,8 @@ HFI_FN(hal_spi_slave_transfer) {
         hfi_ret(thread, HAL_ERR_INVALID_ARG);
         return;
     }
-    uint8_t in[HFI_BUF_MAX], out[HFI_BUF_MAX];
+    uint8_t in[HFI_BUF_MAX] = {0};
+    uint8_t out[HFI_BUF_MAX] = {0};
     HFI_TRY(hfi_get_bytes(tx, n, out));
     size_t done = 0;
     hal_status_t st = hal_spi_slave_transfer((uint8_t)bus, out, in, (size_t)n, &done, timeout);

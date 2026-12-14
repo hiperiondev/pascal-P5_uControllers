@@ -12,16 +12,27 @@ static void alarm_callback(void *arg) {
     hfi_counter_add(&g_alarm);
 }
 
-static hal_datetime_t pop_datetime(vm_thread_t **thread) {
-    hal_datetime_t dt;
-    dt.weekday = (uint8_t)pas_pop_int(thread);
-    dt.second = (uint8_t)pas_pop_int(thread);
-    dt.minute = (uint8_t)pas_pop_int(thread);
-    dt.hour = (uint8_t)pas_pop_int(thread);
-    dt.day = (uint8_t)pas_pop_int(thread);
-    dt.month = (uint8_t)pas_pop_int(thread);
-    dt.year = (uint16_t)pas_pop_int(thread);
-    return dt;
+// Pops the seven integers of a date and time. Returns false when one of them does not fit the type of its field.
+static bool pop_datetime(vm_thread_t **thread, hal_datetime_t *dt) {
+    int32_t v[7];
+    for (int i = 6; i >= 0; i--) {
+        v[i] = pas_pop_int(thread);
+    }
+    bool fits = v[0] >= 0 && v[0] <= UINT16_MAX;
+    for (int i = 1; i < 7; i++) {
+        fits = fits && v[i] >= 0 && v[i] <= UINT8_MAX;
+    }
+    if (!fits) {
+        return false;
+    }
+    dt->year = (uint16_t)v[0];
+    dt->month = (uint8_t)v[1];
+    dt->day = (uint8_t)v[2];
+    dt->hour = (uint8_t)v[3];
+    dt->minute = (uint8_t)v[4];
+    dt->second = (uint8_t)v[5];
+    dt->weekday = (uint8_t)v[6];
+    return true;
 }
 
 // function hal_rtc_init: integer
@@ -46,7 +57,11 @@ HFI_FN(hal_rtc_get) {
 
 // function hal_rtc_set(year, month, day, hour, minute, second, weekday: integer): integer
 HFI_FN(hal_rtc_set) {
-    hal_datetime_t dt = pop_datetime(thread);
+    hal_datetime_t dt = {0};
+    if (!pop_datetime(thread, &dt)) {
+        hfi_ret(thread, HAL_ERR_INVALID_ARG);
+        return;
+    }
     hfi_ret(thread, hal_rtc_set(&dt));
 }
 
@@ -61,7 +76,11 @@ HFI_FN(hal_rtc_is_valid) {
 
 // function hal_rtc_set_alarm(year, month, day, hour, minute, second, weekday: integer): integer
 HFI_FN(hal_rtc_set_alarm) {
-    hal_datetime_t dt = pop_datetime(thread);
+    hal_datetime_t dt = {0};
+    if (!pop_datetime(thread, &dt)) {
+        hfi_ret(thread, HAL_ERR_INVALID_ARG);
+        return;
+    }
     hfi_counter_take(&g_alarm);
     hfi_ret(thread, hal_rtc_set_alarm(&dt, alarm_callback, NULL));
 }

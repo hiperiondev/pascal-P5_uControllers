@@ -68,7 +68,7 @@ HFI_FN(hal_timer_start) {
     HFI_I(mode);
     HFI_I(handle);
     timer_slot_t *t = timer_of(handle);
-    if (t == NULL) {
+    if (t == NULL || !hfi_enum_fits(mode, HAL_TIMER_PERIODIC)) {
         hfi_ret(thread, HAL_ERR_INVALID_ARG);
         return;
     }

@@ -31,11 +31,22 @@ static hal_status_t pwm_new(int32_t handle_addr, hal_status_t (*init)(hal_pwm_t 
     return st;
 }
 
+// An argument that does not fit the type of the HAL parameter is an error, not a wrapped value.
+static bool bits_fit(int32_t bits) {
+    return bits >= 0 && bits <= UINT8_MAX;
+}
+
 static hal_status_t init_plain(hal_pwm_t *p, const int32_t *a) {
+    if (!bits_fit(a[2])) {
+        return HAL_ERR_INVALID_ARG;
+    }
     return hal_pwm_init(p, (hal_pin_t)a[0], (uint32_t)a[1], (uint8_t)a[2]);
 }
 
 static hal_status_t init_complementary(hal_pwm_t *p, const int32_t *a) {
+    if (!bits_fit(a[3])) {
+        return HAL_ERR_INVALID_ARG;
+    }
     return hal_pwm_complementary_init(p, (hal_pin_t)a[0], (hal_pin_t)a[1], (uint32_t)a[2], (uint8_t)a[3],
                                       (uint32_t)a[4]);
 }

@@ -574,7 +574,7 @@ static void service(vm_thread_t **thread, uint8_t fn, uint32_t arg) {
                 pas_trap(TRAP_RANGE);
                 PAS_RET_INT(thread, a);
             }
-            PAS_RET_INT(thread, a + (i - t[0]) * t[2]);
+            PAS_RET_INT(thread, (int32_t)((int64_t)a + ((int64_t)i - t[0]) * t[2]));
         }
         case FFI_AXV:
         case FFI_LDXV: {
@@ -632,7 +632,8 @@ static void service(vm_thread_t **thread, uint8_t fn, uint32_t arg) {
         }
         case FFI_FILL: {
             int32_t a = pas_pop_int(thread);
-            if (pas_valid(a))
+            // the last cell of the range is checked too: a range that leaves the memory is an invalid address
+            if (pas_valid(a) && (arg <= 1 || pas_valid((int32_t)((int64_t)a + arg - 1))))
                 memset(&pas_def[a], CELL_UNDEF, arg);
             return;
         }

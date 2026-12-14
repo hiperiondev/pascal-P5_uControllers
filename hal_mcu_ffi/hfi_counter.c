@@ -24,6 +24,11 @@ HFI_FN(hal_counter_init) {
     HFI_I(pin_b);
     HFI_I(pin);
     pas_ext_put_int(handle_addr, 0);
+    // a value that is not an enumerator of the HAL type is an error
+    if (!hfi_enum_fits(mode, HAL_COUNTER_QUADRATURE)) {
+        hfi_ret(thread, HAL_ERR_INVALID_ARG);
+        return;
+    }
     int i = hfi_slot_alloc(g_used, COUNTER_MAX);
     if (i < 0) {
         hfi_ret(thread, HAL_ERR_NO_MEM);

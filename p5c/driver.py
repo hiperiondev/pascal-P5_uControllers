@@ -84,6 +84,26 @@ def _read_source(path: str, stream) -> Optional[str]:
         return None
 
 
+def _text_bytes(text: str) -> bytes:
+    """Encode an output text as latin-1, the encoding that the source is read with, so that no byte changes."""
+    return text.encode("latin-1", errors="replace")
+
+
+def _write_file(path: str, data: bytes) -> None:
+    """Write `data` to a temporary file next to `path` and move it over `path`, so a failure leaves no partial file."""
+    tmp = path + ".tmp"
+    try:
+        with open(tmp, "wb") as fh:
+            fh.write(data)
+        os.replace(tmp, path)
+    except OSError:
+        try:
+            os.remove(tmp)
+        except OSError:
+            pass
+        raise
+
+
 def _internal(diags: Diagnostics, phase: str, exc: BaseException, loc: Optional[Loc], debug: bool) -> None:
     """Record a failure of the compiler itself."""
     if debug:
@@ -182,6 +202,10 @@ def compile_file(path: str, out_base: Optional[str], opt_level: int = 2, emit_ir
         stream.write(diags.render() + "\n")
         return EXIT_INTERNAL
 
+    if need is None and info is not None:
+        info.write("Warning: the stack requirements of the program could not be computed; "
+                   "the resource report is omitted.\n")
+
     # ---- packing and code generation ---------------------------------------
     pack_stats = PackStats()
     try:
@@ -201,12 +225,8 @@ def compile_file(path: str, out_base: Optional[str], opt_level: int = 2, emit_ir
     try:
         os.makedirs(os.path.dirname(os.path.abspath(out_base)), exist_ok=True)
         image = image_bytes(module, img)
-        with open(out_base + ".bin", "wb") as fh:
-            fh.write(image)
-        with open(out_base + ".map", "w") as fh:
-            fh.write(map_text(img, os.path.abspath(path)))
-        with open(out_base + ".asm", "w") as fh:
-            fh.write(render_asm(module, img, functions, path, text))
+        outputs = [(".bin", image), (".map", _text_bytes(map_text(img, os.path.abspath(path)))),
+                   (".asm", _text_bytes(render_asm(module, img, functions, path, text)))]
         report = {"source": path, "code_bytes": len(img.code), "ir_instructions": stats.after,
                   "optimizer": stats.as_dict(), "packer": pack_stats.as_dict(), "tables": len(module.tables),
                   "strings": len(module.strings), "real_bits": real_bits, "groups": group_names(img.groups),
@@ -217,15 +237,14 @@ def compile_file(path: str, out_base: Optional[str], opt_level: int = 2, emit_ir
                             - 4 * len(module.tables)}}
         if need is not None:
             report["vm_resources"] = need.as_dict()
-
-        with open(out_base + ".report.json", "w") as fh:
-            json.dump(report, fh, indent=2)
+        outputs.append((".report.json", _text_bytes(json.dumps(report, indent=2))))
         if emit_ir:
-            with open(out_base + ".ir", "w") as fh:
-                fh.write(module.dump())
+            outputs.append((".ir", _text_bytes(module.dump())))
         if emit_lst:
-            with open(out_base + ".lst", "w") as fh:
-                fh.write("\n".join(img.listing) + "\n")
+            outputs.append((".lst", _text_bytes("\n".join(img.listing) + "\n")))
+        # Every file is encoded before the first one is written, and each one replaces its target in one step.
+        for suffix, data in outputs:
+            _write_file(out_base + suffix, data)
     except OSError as e:
         stream.write(f"{out_base}: cannot write the output files: {e.strerror or e}\n")
         return EXIT_UNREADABLE

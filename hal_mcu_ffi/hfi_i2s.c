@@ -22,7 +22,8 @@ HFI_FN(hal_i2s_init) {
     HFI_I(direction);
     HFI_I(port);
     // an argument that does not fit the type of the HAL parameter is an error, not a wrapped value
-    if (port < 0 || port > UINT8_MAX || bits < 0 || bits > UINT8_MAX || channels < 0 || channels > UINT8_MAX) {
+    if (port < 0 || port > UINT8_MAX || bits < 0 || bits > UINT8_MAX || channels < 0 || channels > UINT8_MAX ||
+        !hfi_enum_fits(direction, HAL_I2S_DIR_DUPLEX) || !hfi_enum_fits(format, HAL_I2S_FMT_LSB_JUSTIFIED)) {
         hfi_ret(thread, HAL_ERR_INVALID_ARG);
         return;
     }

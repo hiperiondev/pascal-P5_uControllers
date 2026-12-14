@@ -72,7 +72,9 @@ HFI_FN(hal_irq_attach) {
     e->irq = irq;
     hfi_counter_take(&e->events);
     hal_status_t st = hal_irq_attach(irq, irq_handler, e);
-    e->used = (st == HAL_OK);
+    if (st == HAL_OK) {
+        e->used = true;
+    }
     hfi_ret(thread, st);
 }
 

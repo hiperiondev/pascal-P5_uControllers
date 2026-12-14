@@ -24,7 +24,8 @@ HFI_FN(hal_dma_memcpy) {
     HFI_I(n);
     HFI_I(src);
     HFI_I(dst);
-    uint8_t in[HFI_BUF_MAX], out[HFI_BUF_MAX];
+    uint8_t in[HFI_BUF_MAX] = {0};
+    uint8_t out[HFI_BUF_MAX] = {0};
     HFI_TRY(hfi_get_bytes(src, n, in));
     hal_status_t st = hal_dma_memcpy(out, in, (size_t)n, timeout);
     HFI_TRY(hfi_put_bytes(dst, n, out));

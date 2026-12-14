@@ -6,7 +6,9 @@
 
 #if HFI_WITH_CAN
 
-#define CAN_MAX  8
+#define CAN_MAX 8
+
+_Static_assert(HAL_CAN_COUNT <= CAN_MAX, "the receive counters of the adapter must cover every CAN port of the HAL");
 #define FLAG_EXT 1
 #define FLAG_RTR 2
 #define FLAG_FD  4
@@ -30,7 +32,7 @@ HFI_FN(hal_can_init) {
     HFI_I(tx);
     HFI_I(port);
     // an argument that does not fit the type of the HAL parameter is an error, not a wrapped value
-    if (port < 0 || port > UINT8_MAX) {
+    if (port < 0 || port > UINT8_MAX || !hfi_enum_fits(mode, HAL_CAN_MODE_LOOPBACK)) {
         hfi_ret(thread, HAL_ERR_INVALID_ARG);
         return;
     }

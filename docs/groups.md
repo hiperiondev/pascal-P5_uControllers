@@ -96,7 +96,7 @@ runner for programs that do no input or output at all.
 ## Tests
 
 `python3 tests/groups.py [--real64] [-j N]` compiles the valid programs of `standard_tests/`, `tests/extra/` and
-`tests/bench/`, builds a runner with exactly the groups of each distinct set (19 sets for the 123 programs), and checks
+`tests/bench/`, builds a runner with exactly the groups of each distinct set (19 sets for the 127 programs), and checks
 that every program behaves there as on the full runner. It then builds, for each group, a runner without it, and checks
 that the runner refuses the programs that need the group and names it. `tests/unit.py` (`GroupTests`) checks the
 contract between the header and the compiler, the group of each predefined routine, the closure over the groups a group

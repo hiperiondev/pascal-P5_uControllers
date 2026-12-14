@@ -94,7 +94,7 @@ gcc -std=gnu2x -O1 -g -fsanitize=address,undefined -DVM_THREAD_STACK_SIZE=400000
     ffi_pascal/grp_heap.c ffi_pascal/grp_pack.c ffi_pascal/pas_file.c ffi_pascal/pas_text.c ffi_pascal/grp_realio.c \
     ffi_pascal/pas_ext.c ffi_pascal/ext_demo.c ffi_pascal/ext_str.c stack_vm/vm_ffis/ffi_print.c \
     stack_vm/vm/vm.c stack_vm/vm/vm_heap.c -lm
-P5_RUNVM=$PWD/runvm_asan ASAN_OPTIONS=detect_leaks=0 python3 tests/standard.py
+P5_RUNVM=$PWD/build/runvm_asan ASAN_OPTIONS=detect_leaks=0 python3 tests/standard.py
 ```
 
 ## Limitations
