@@ -409,7 +409,7 @@ cada compilación (`-q` la silencia; las mismas cifras están en `BASE.report.js
 | `VM_THREAD_STACK_SIZE >= n` | Ranuras de la pila de valores de la VM | `make -C runtime STACK_SIZE=<n>` |
 | `VM_THREAD_MAX_CALL_DEPTH >= n` | Marcos de llamada | `make -C runtime CALL_DEPTH=<n>` |
 | `PAS_MEM_CELLS >= n` | Celdas de memoria de Pascal ocupadas por los marcos | `make -C runtime MEM_CELLS=<n>` (o `MEM_LOG2=<n>` para una potencia de dos) |
-| `PAS_MAX_FILES >= n` | Entradas de la tabla de objetos fichero (3 + una por cada variable fichero del programa principal y de las rutinas activas) | `make -C runtime MAX_FILES=<n>` |
+| `PAS_MAX_FILES >= n` | Entradas de la tabla de objetos fichero (3 + una por cada variable fichero del programa principal y de las rutinas activas; los componentes fichero de las variables dinámicas vivas necesitan sus propias entradas, que la cifra no cuenta) | `make -C runtime MAX_FILES=<n>` |
 | `Program image: N bytes` | La **flash** que ocupa el programa | — |
 
 <p align="center"><img src="images/memory_cell_es.png" alt="Una celda de memoria: valor de 4 bytes más 1 byte de definido (5 bytes), u 8 más 1 (9 bytes) con --real64" width="640"></p>

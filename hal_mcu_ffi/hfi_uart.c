@@ -215,7 +215,7 @@ HFI_FN(hal_uart_enable_events) {
         hfi_ret(thread, HAL_ERR_INVALID_ARG);
         return;
     }
-    if (port < 0 || port >= UART_MAX) {
+    if (port >= UART_MAX) {
         hfi_ret(thread, HAL_ERR_INVALID_ARG);
         return;
     }

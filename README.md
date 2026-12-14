@@ -401,7 +401,7 @@ of every compilation (`-q` silences it; the same figures are in `BASE.report.jso
 | `VM_THREAD_STACK_SIZE >= n` | Slots of the VM value stack | `make -C runtime STACK_SIZE=<n>` |
 | `VM_THREAD_MAX_CALL_DEPTH >= n` | Call frames | `make -C runtime CALL_DEPTH=<n>` |
 | `PAS_MEM_CELLS >= n` | Cells of Pascal memory occupied by the frames | `make -C runtime MEM_CELLS=<n>` (or `MEM_LOG2=<n>` for a power of two) |
-| `PAS_MAX_FILES >= n` | Entries of the table of file objects (3 + one per file variable of the main program and of the active routines) | `make -C runtime MAX_FILES=<n>` |
+| `PAS_MAX_FILES >= n` | Entries of the table of file objects (3 + one per file variable of the main program and of the active routines; the file components of live dynamic variables need their own entries, which the figure does not count) | `make -C runtime MAX_FILES=<n>` |
 | `Program image: N bytes` | The **flash** the program takes | — |
 
 <p align="center"><img src="images/memory_cell_en.png" alt="A memory cell: 4-byte value plus 1 defined byte (5 bytes), or 8 plus 1 (9 bytes) with --real64" width="640"></p>

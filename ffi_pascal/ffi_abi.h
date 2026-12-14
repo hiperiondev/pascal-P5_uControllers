@@ -113,8 +113,8 @@ enum ffi_fn {
 
     /* ---- sets ----------------------------------------------------------------------- */
     FFI_SETEMPTY = 60, /**< ( -- s ) creates an empty temporary set. */
-    FFI_SETADD = 61,   /**< arg = table index (lo, hi) of the element type, ( s e -- s ) adds one element. */
-    FFI_SETRANGE = 62, /**< arg = table index. ( s lo hi -- s ) adds a range. */
+    FFI_SETADD = 61,   /**< arg = 0 (unused). ( s e -- s ) adds one element; FFI_SETCHK checks the bounds. */
+    FFI_SETRANGE = 62, /**< arg = 0 (unused). ( s lo hi -- s ) adds a range. */
     FFI_SETUNION = 63, /**< ( a b -- s ) releases a and b. */
     FFI_SETINTER = 64, /**< ( a b -- s ) releases a and b. */
     FFI_SETDIFF = 65,  /**< ( a b -- s ) releases a and b. */

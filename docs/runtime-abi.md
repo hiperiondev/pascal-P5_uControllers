@@ -155,7 +155,8 @@ Micro-services that exist for the packer:
 The VM never runs a Pascal call. `CALLS` pushes a record (return address, base of the VM stack of the caller, number of
 locals) on a stack that the runtime keeps, sets the base of the callee to the current top of the VM stack and jumps to
 the routine. `RETS` and `RETSV` drop what the routine left on the VM stack and its locals, pop the record and continue
-after the call. `GOTOX` pops the records of the routines it leaves. A program image is limited to 16 MiB of code,
+after the call. `GOTOX` pops the records of the routines it leaves and gives back the frames that the calls in progress had
+reserved for calls that were not entered yet (a call whose arguments are still being evaluated). A program image is limited to 16 MiB of code,
 because a code address shares its 32-bit argument with the number of locals. The depth of the call chain is bounded by
 `frame_alloc`, which reports a stack overflow, and by the record stack (`TRAP_STACK`).
 

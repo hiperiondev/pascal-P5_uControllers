@@ -18,8 +18,6 @@ UINT_MAX = 4294967295
 UINT64_MAX = (1 << 64) - 1
 # Largest real constant of a 32-bit real.
 MAX_REAL32 = 3.4028234663852886e38
-# Longest string constant accepted by the scanner.
-MAX_STRING = 1000
 
 # Reserved words: spelling -> (symbol, operator)
 RESERVED = {

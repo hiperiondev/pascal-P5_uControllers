@@ -1,0 +1,7 @@
+1500.0
+0.0
+
+
+*** Runtime error [14]: Real argument to large   
+read_real_overflow.pas:14: runtime error [P5-19]: Real argument to large
+    14 |     read(f, x);

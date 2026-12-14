@@ -6,7 +6,7 @@ from . import ptypes as T
 from .irgen_base import INT_DEFAULT, wrap32
 from .irgen_expr import ExprGen
 from .ir import LabelArg
-from .layout import SET_CELLS, cells, field_offset, is_aggregate, is_real, is_set
+from .layout import SET_CELLS, cells, field_offset, file_cells, is_aggregate, is_real, is_set
 from .vmisa import TRAP
 
 # Up to this many cells a record, array or set component of a file is moved by straight-line code.
@@ -360,6 +360,14 @@ class StmtGen(ExprGen):
                 self.store_to(p, lambda: self.ffi("NEWT", tab))
             else:
                 self.store_to(p, lambda: self.ffi("NEW", size))
+            # create the file objects held by the new variable
+            handles: list = []
+            file_cells(p.ty.eltype, 0, handles)
+            for off, esize in handles:
+                self.gen_expr(p)
+                if off:
+                    self.ffi("ADDO", off)
+                self.ffi("FINIT", esize)
         elif n == "dispose":
             self.gen_expr(s.args[0])
             tags = [t.value for t in s.args[1:]]

@@ -70,7 +70,8 @@ The programs of the Pascal-P5 distribution (`sample_programs/`) give the same ou
 lines): `basics`, `drystone`, `fbench`, `hello`, `match`, `pascals`, `prime`, `qsort`, `roman` and
 `startrek`. `pascals` reads its source from `prd`: copy `pascals.inp` to a file named `prd`.
 
-The reference compiler `pcom.pas` (preprocessed with `cpp -P -nostdinc -traditional-cpp
+The reference compiler `pcom.pas` (not part of this repository; it comes with the Pascal-P5 distribution, like `sample_programs/` and
+`pint.pas`; preprocessed with `cpp -P -nostdinc -traditional-cpp
 -DWRDSIZ32`, and with `(*$l-,p,v-*)` as its first line because it reads fields of inactive
 variants) compiles with this compiler and, run on the VM, compiles `hello`, `pascals`,
 `startrek`, `iso7185pat` and itself (`-DSELF_COMPILE`) with 0 errors. `prd` must be the source

@@ -33,7 +33,7 @@ from .vmisa import FFI
 # services that never raise a run-time error (except a stack overflow, which any service that pushes can raise)
 NEVER_TRAP = frozenset({
     "NOP", "STV", "AV", "SLINK", "STF", "FENTER", "FLEAVE", "STFENTER", "UNDEFV", "B2I", "I2B", "ODD", "TOREAL", "UTOREAL", "UCMP",
-    "NEGR", "ABSR", "SQRR", "RADD", "RSUB", "RMUL", "RCONST", "RELR", "INSETC", "SETEMPTY", "SETUNION", "SETINTER",
+    "NEGR", "ABSR", "RCONST", "RELR", "INSETC", "SETEMPTY", "SETUNION", "SETINTER",
     "SETDIFF", "SETIN", "SETEQ", "SETNE", "SETLE", "SETGE", "STDFILE", "LCONST", "PUSHK", "ICMP", "IAND", "IOR", "BNOT", "LNOT",
     "JZ", "JMP", "RETVAL", "RETS", "RETSV", "LOCAL",
 })

@@ -65,6 +65,18 @@ static void file_shutdown(void) {
     memset(g_files, 0, sizeof g_files);
 }
 
+// A released object keeps its entry, which the next FINIT takes: the owner is no cell of any frame and the serial
+// matches no frame.
+void pas_file_release_range(uint32_t lo, uint32_t hi) {
+    for (int i = 3; i < g_nfiles; i++) {
+        pfile_t *f = &g_files[i];
+        if (f->used && f->serial == PAS_NO_FRAME && (uint32_t)f->owner >= lo && (uint32_t)f->owner < hi) {
+            f->owner = 0;
+            f->serial = PAS_NO_FRAME - 1;
+        }
+    }
+}
+
 pfile_t *pas_file_of(int32_t h) {
     if (h <= 0 || h >= MAX_FILES || !g_files[h].used) {
         pas_trap(TRAP_UNDEFINED);

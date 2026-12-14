@@ -63,6 +63,17 @@ pas_file_t *pas_file_of(int32_t h);
 int pas_file_need_mode(pas_file_t *f, int mode);
 
 /**
+ * @brief Releases the file objects that belong to a block of dynamic variables.
+ *
+ * The objects of the file components of a dynamic variable (created when `new` runs) are taken by a later file
+ * variable once the variable is disposed.
+ *
+ * @param lo First cell of the block.
+ * @param hi First cell after the block.
+ */
+void pas_file_release_range(uint32_t lo, uint32_t hi);
+
+/**
  * @brief Next byte of a text file in read mode, without consuming it.
  * @param f File object.
  * @return The byte, -1 at the end of the file.

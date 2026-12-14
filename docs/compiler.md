@@ -70,7 +70,9 @@ A program that declares files adds the line `PAS_MAX_FILES >= n`: the entries of
 active at the deepest point of the call chain. A file object belongs to the frame that holds its variable: when the
 routine returns, its entry is released and the next file variable takes it, so a routine that is called many times
 holds its entries only while it runs. A recursive routine with file variables adds its entries at every nested call
-(`PAS_MAX_FILES >= n + k * D`). The message names the routines that declare files and `<base>.report.json` lists them under
+(`PAS_MAX_FILES >= n + k * D`). The file components of a dynamic variable get their file objects when `new` creates the
+variable and give them back when `dispose` releases it; the figure does not count them, so a program that keeps `m`
+dynamic variables with file components alive needs `m` entries more per file component. The message names the routines that declare files and `<base>.report.json` lists them under
 `vm_resources.files_per_call` (`min_files` holds the figure for no nested recursive call and
 `files_per_recursive_call` the entries of one more nested call). The runner takes the figure with
 `make -C runtime MAX_FILES=<n>`; the table is static memory of about 128 bytes an entry, 512 KiB at the default of 4096,
@@ -372,7 +374,7 @@ Control flow (`opt_flow.py`):
 | `remove_unused_strings` | 1 | the string literals that no remaining instruction names (the argument of `WR_STR` and `EXTFILE`, the literal operands of a `STRCMP` table, the module and symbol of an `XCALL`/`XIMPORT` table) are dropped from the image and the others renumbered: the message of a `if debug then writeln('...')` with `debug` a constant `false`, or of a routine that nothing calls, takes no flash |
 
 A `while` loop is rotated: its condition is tested once before the first iteration and again at the end of the body, so an
-iteration runs one jump. The IR generator compiles `not c` in a condition as the VM negation of the BOOL of `c`, so `while not eof(f)`
+iteration runs one jump. The condition code is emitted twice, which costs flash on a small target when the condition is long. The IR generator compiles `not c` in a condition as the VM negation of the BOOL of `c`, so `while not eof(f)`
 and `if not (a < b)` need no integer arithmetic and, at level 2, the negation of an integer comparison disappears.
 
 ### Optimizations examined and not applied

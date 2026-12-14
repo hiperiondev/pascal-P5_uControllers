@@ -29,6 +29,7 @@ typedef struct {
     uint32_t base;
     uint32_t prev_fp;
     uint32_t prev_sp;
+    uint32_t top;    // first cell above the frame: the value of `g_sp` once the routine has been entered
     uint32_t serial; // number of the activation: no two frames of one run have the same one
 } frame_rec_t;
 
@@ -278,7 +279,8 @@ static int cell_access(int32_t addr, int writing) {
 // Reserves a frame of `size` cells on the Pascal stack, links it to `slink` and returns its address
 // (0 after raising a stack overflow).
 static int32_t frame_alloc(int32_t slink, uint32_t size) {
-    if (g_sp + size + 2 >= g_heap_top || g_nframes + 1 >= MAX_FRAMES || g_nframes + 4 >= VM_THREAD_MAX_CALL_DEPTH) {
+    if ((uint64_t)g_sp + size + 2 >= g_heap_top || g_nframes + 1 >= MAX_FRAMES ||
+        g_nframes + 4 >= VM_THREAD_MAX_CALL_DEPTH) {
         pas_trap(TRAP_STACK);
         return 0;
     }
@@ -297,6 +299,7 @@ static void frame_enter(uint32_t f) {
     g_frames[g_nframes].base = f;
     g_frames[g_nframes].prev_fp = g_fp;
     g_frames[g_nframes].prev_sp = f;
+    g_frames[g_nframes].top = g_sp;
     g_frames[g_nframes].serial = ++g_frame_serial;
     g_nframes++;
     g_fp = f;
@@ -411,7 +414,7 @@ static void set_add(uint32_t h, int32_t e) {
 
 // ----------------------------------------------------------------------------- arena
 uint32_t pas_arena_alloc(uint32_t size) {
-    if (g_heap_top < g_sp + size + 2) {
+    if (g_heap_top < (uint64_t)g_sp + size + 2) {
         pas_trap(TRAP_HEAP);
         return 0;
     }
@@ -468,6 +471,7 @@ int ffi_pascal_init(const ffi_pascal_image_t *image, FILE *in, FILE *out) {
     pas_def[g_sp] = CELL_INT;
     g_fp = g_sp;
     g_sp += size;
+    g_frames[0].top = g_sp;
     g_peak_sp = g_sp;
     return 0;
 }
@@ -541,7 +545,7 @@ static void service(vm_thread_t **thread, uint8_t fn, uint32_t arg) {
             PAS_RET_INT(thread, (int32_t)(frame_base(arg >> 24) + (arg & 0xffffff)));
         case FFI_LDI:
         case FFI_LDIU: {
-            int32_t a = pas_pop_int(thread) + (int32_t)arg;
+            int32_t a = (int32_t)((uint32_t)pas_pop_int(thread) + arg);
             if (!cell_access(a, 0))
                 PAS_RET_INT(thread, 0);
             if (fn == FFI_LDI && pas_def[a] == CELL_UNDEF) {
@@ -553,7 +557,7 @@ static void service(vm_thread_t **thread, uint8_t fn, uint32_t arg) {
         }
         case FFI_STI: {
             const vm_value_t *v = &(*thread)->stack[--(*thread)->sp];
-            int32_t a = pas_pop_int(thread) + (int32_t)arg;
+            int32_t a = (int32_t)((uint32_t)pas_pop_int(thread) + arg);
             if (cell_access(a, 1))
                 cell_store_slot((uint32_t)a, v);
             return;
@@ -681,7 +685,7 @@ static void service(vm_thread_t **thread, uint8_t fn, uint32_t arg) {
             int32_t id = pas_pop_int(thread);
             int32_t slink = pas_pop_int(thread);
             uint32_t size = (uint32_t)pas_table(arg)[id];
-            if (g_sp + size + 2 >= g_heap_top || g_nframes + 1 >= MAX_FRAMES ||
+            if ((uint64_t)g_sp + size + 2 >= g_heap_top || g_nframes + 1 >= MAX_FRAMES ||
                 g_nframes + 4 >= VM_THREAD_MAX_CALL_DEPTH) {
                 pas_trap(TRAP_STACK);
                 PAS_RET_INT(thread, 0);
@@ -696,7 +700,9 @@ static void service(vm_thread_t **thread, uint8_t fn, uint32_t arg) {
             PAS_RET_INT(thread, (int32_t)f);
         }
         case FFI_GOTOX: {
-            // Leave every routine that is above the frame of the target routine.
+            // Leave every routine that is above the frame of the target routine. The frames that the calls in
+            // progress had reserved for calls that were not entered yet lie above the target frame too, so the
+            // top of the Pascal stack goes back to the end of the target frame.
             uint32_t base = frame_base(arg >> 24);
             uint32_t idx = g_nframes;
             while (idx > 0 && g_frames[idx - 1].base != base)
@@ -709,6 +715,7 @@ static void service(vm_thread_t **thread, uint8_t fn, uint32_t arg) {
                 frame_leave();
                 (*thread)->fp = g_rets[--g_nrets].fp;
             }
+            g_sp = g_frames[idx - 1].top;
             (*thread)->sp = (*thread)->fp;
             (*thread)->pc = arg & 0xffffff;
             return;
@@ -1014,7 +1021,7 @@ static void service(vm_thread_t **thread, uint8_t fn, uint32_t arg) {
             PAS_RET_BOOL(thread, fn == FFI_SETNE ? !r : r);
         }
         case FFI_SETLD: {
-            int32_t a = pas_pop_int(thread) + (int32_t)arg;
+            int32_t a = (int32_t)((uint32_t)pas_pop_int(thread) + arg);
             uint32_t s = set_new();
             if (cell_access(a, 0)) {
                 if (pas_def[a] == CELL_UNDEF) {
@@ -1028,7 +1035,7 @@ static void service(vm_thread_t **thread, uint8_t fn, uint32_t arg) {
         }
         case FFI_SETST: {
             uint32_t s = (uint32_t)pas_pop_int(thread);
-            int32_t a = pas_pop_int(thread) + (int32_t)arg;
+            int32_t a = (int32_t)((uint32_t)pas_pop_int(thread) + arg);
             if (cell_access(a, 1)) {
                 const uint32_t *w = set_words(s);
                 for (int i = 0; i < PAS_SET_WORDS; i++) {

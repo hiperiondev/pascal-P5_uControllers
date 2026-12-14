@@ -4,6 +4,7 @@
 // the request is split), and the records that were allocated with explicit variant tags, so that the checks of ISO 7185
 // on them can be made.
 #include "pas_rt.h"
+#include "pas_file.h"
 
 #if PAS_WITH_HEAP
 
@@ -183,6 +184,9 @@ static void heap_call(vm_thread_t **thread, uint8_t fn, uint32_t arg) {
                 free(tb->tags);
                 *tb = g_tagblks[--g_ntagblks];
             }
+#if PAS_WITH_FILE
+            pas_file_release_range((uint32_t)a, (uint32_t)a + size);
+#endif
             heap_free((uint32_t)a);
             return;
         }

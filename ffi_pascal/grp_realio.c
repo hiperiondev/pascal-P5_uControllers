@@ -135,7 +135,8 @@ static pas_real_t read_real(pfile_t *f) {
         }
         numtext_digits(f, &nt, c);
     }
-    value = pas_strtor(nt.text);
+    // a numeral beyond the range of the real type raises the overflow error of the real operations
+    value = pas_real_checked(pas_strtor(nt.text));
 done:
     free(nt.text);
     return value;
